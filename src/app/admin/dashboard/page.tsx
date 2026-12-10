@@ -2,241 +2,426 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import type { AdminDashboardSummary, PaymentRecord, RentalHistory, User } from '@/lib/types';
+import { calculateLateFine, extractApiErrorMessage, formatThaiDate } from '@/lib/utils';
+import {
+  IconCalendar,
+  IconCheck,
+  IconMail,
+  IconPhone,
+  IconUser,
+  IconX,
+} from '@/components/Icons';
 
+/**
+ * แปลงสถานะการชำระเงินของรายการสลิปเป็นข้อความและคลาสสีสำหรับป้ายสถานะ
+ */
+function getPaymentBadgeMeta(status: string, isRefundRequest: boolean): {
+  label: string;
+  className: string;
+} {
+  if (isRefundRequest) {
+    return { label: 'รอตรวจสอบการคืนเงิน', className: 'bg-[#FDF1EC] text-[#9F3A1E]' };
+  }
+  switch (status) {
+    case 'paid':
+      return { label: 'อนุมัติแล้ว', className: 'bg-[#EDF7F2] text-[#1E5B45]' };
+    case 'refunded':
+      return { label: 'คืนเงินสำเร็จ', className: 'bg-[#EDF7F2] text-[#1E5B45]' };
+    case 'refund_rejected':
+      return { label: 'ปฏิเสธคืนเงิน', className: 'bg-[#FEF2F2] text-[#B91C1C]' };
+    case 'rejected':
+      return { label: 'สลิปไม่ถูกต้อง', className: 'bg-[#FEF2F2] text-[#B91C1C]' };
+    default:
+      return { label: 'รอตรวจสอบ', className: 'bg-[#FEF7EC] text-[#B45309]' };
+  }
+}
+
+/**
+ * หน้าแดชบอร์ดผู้ดูแลระบบ สำหรับดูสรุปรายวัน ตรวจสลิป/คืนเงิน และจัดการการรับ-คืนหนังสือ
+ */
 export default function AdminDashboard() {
-  const [payments, setPayments] = useState([]);
-  const [activeRentals, setActiveRentals] = useState([]);
-  const [summary, setSummary] = useState({ activeBookings: 0, activeRentals: 0, overdueRentals: 0, revenue: 0 });
+  const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [activeRentals, setActiveRentals] = useState<RentalHistory[]>([]);
+  const [summary, setSummary] = useState<AdminDashboardSummary>({
+    activeBookings: 0,
+    activeRentals: 0,
+    overdueRentals: 0,
+    revenue: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'payments' | 'rentals'>('payments');
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
-  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
-  // 🚀 ปรับ Logic คิดค่าปรับให้เป็นแบบ "ปฏิทินเต็มวัน" (ล้างเวลาทิ้ง) ให้ตรงกับหลังบ้าน
-  const calculateFine = (dueDate: string) => {
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-
-    const due = new Date(dueDate);
-    due.setHours(0, 0, 0, 0);
-
-    if (now <= due) return 0;
-    const diffTime = Math.abs(now.getTime() - due.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays * 100;
-  };
-
-  const handleUserClick = async (userId: string) => {
+  /**
+   * ดึงข้อมูลติดต่อของสมาชิกเพื่อแสดงใน Modal
+   */
+  const handleUserClick = async (userId?: string) => {
     if (!userId) return;
     try {
-      const res = await api.get(`/users/${userId}`);
+      const res = await api.get<User>(`/users/${userId}`);
       setSelectedUser(res.data);
-    } catch (error) { alert('ไม่สามารถดึงข้อมูลลูกค้าได้'); }
+    } catch {
+      alert('ไม่สามารถดึงข้อมูลลูกค้าได้');
+    }
   };
 
+  /**
+   * โหลดข้อมูลรายการชำระเงินและรายการยืม-คืนประจำวันที่เลือกจาก Backend
+   */
   const fetchData = async () => {
     setLoading(true);
     try {
-      const payRes = await api.get(`/payment/pending?date=${selectedDate}`);
+      const [payRes, rentRes] = await Promise.all([
+        api.get<PaymentRecord[]>(`/payment/pending?date=${selectedDate}`),
+        api.get(`/rentals/dashboard?date=${selectedDate}`),
+      ]);
       setPayments(payRes.data);
-      const rentRes = await api.get(`/rentals/dashboard?date=${selectedDate}`);
       setActiveRentals(rentRes.data.transactions);
       setSummary(rentRes.data.summaryData);
-    } catch (error) { console.error('Admin Error:', error); }
-    finally { setLoading(false); }
+    } catch (error) {
+      console.error('Admin Error:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  useEffect(() => { fetchData(); }, [selectedDate]);
+  useEffect(() => {
+    fetchData();
+  }, [selectedDate]);
 
+  /**
+   * อนุมัติหรือปฏิเสธสลิปการโอนเงิน / การคืนเงิน
+   */
   const handleVerifyPayment = async (paymentId: string, isApproved: boolean) => {
     try {
       await api.patch(`/payment/verify/${paymentId}`, { isApproved });
       alert(isApproved ? 'ดำเนินการอนุมัติสำเร็จ' : 'ดำเนินการปฏิเสธเรียบร้อย');
       fetchData();
-    } catch (error) { alert('เกิดข้อผิดพลาด'); }
+    } catch {
+      alert('เกิดข้อผิดพลาด');
+    }
   };
 
+  /**
+   * ยืนยันว่าสมาชิกมารับหนังสือแล้ว (เปลี่ยนสถานะจาก booked เป็น rented)
+   */
   const handlePickup = async (rentalId: string) => {
     try {
       await api.patch(`/rentals/${rentalId}/pickup`);
       alert('ยืนยันการรับหนังสือเรียบร้อย');
       fetchData();
-    } catch (error: any) { alert(error.response?.data?.message); }
+    } catch (error) {
+      alert(extractApiErrorMessage(error, 'ไม่สามารถยืนยันการรับหนังสือได้'));
+    }
   };
 
-  const handleReturn = async (rentalId: string) => {
+  /**
+   * บันทึกการรับคืนหนังสือเข้าสต็อก (พร้อมยืนยันค่าปรับกรณีคืนล่าช้า)
+   */
+  const handleReturn = async (rentalId: string, fine: number) => {
+    if (
+      fine > 0 &&
+      !confirm(`รายการคืนล่าช้า ปรับ ${fine} ฿ \nได้รับเงินค่าปรับเรียบร้อยแล้วใช่ไหม?`)
+    ) {
+      return;
+    }
+
     try {
       await api.patch(`/rentals/${rentalId}/return`);
       alert('คืนหนังสือเข้าสต็อกและบันทึกค่าปรับเรียบร้อย');
       fetchData();
-    } catch (error) { alert('เกิดข้อผิดพลาด'); }
+    } catch {
+      alert('เกิดข้อผิดพลาด');
+    }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-8 font-sans">
+    <div className="min-h-screen bg-[#FAF7F2] py-8 sm:py-10 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-5 border-b border-[#E7E0D5]">
           <div>
-            <h1 className="text-3xl font-black text-gray-900 uppercase tracking-tighter">Admin Dashboard 🛠️</h1>
-            <p className="text-gray-500 font-medium italic underline">จัดการรายการประจำวันที่ {new Date(selectedDate).toLocaleDateString('th-TH')}</p>
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1C1917]">
+              แดชบอร์ดผู้ดูแลระบบ
+            </h1>
+            <p className="text-sm text-[#57534E] mt-1">
+              ภาพรวมรายการประจำวันที่{' '}
+              {formatThaiDate(selectedDate, { day: 'numeric', month: 'long', year: 'numeric' })}
+            </p>
           </div>
-          <div className="flex items-center gap-2 bg-white p-2 rounded-xl shadow-sm border border-gray-200">
-            <span className="text-sm font-bold text-gray-600 ml-2">เลือกวันที่:</span>
-            <input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className="outline-none border-none text-blue-600 font-bold p-1 cursor-pointer" />
+
+          <div className="inline-flex items-center gap-2 bg-white border border-[#D6CCC0] rounded-xl px-3.5 py-2 w-fit">
+            <IconCalendar size={15} className="text-[#78716C]" />
+            <span className="text-xs font-medium text-[#57534E]">วันที่:</span>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="text-sm font-semibold text-[#1C1917] bg-transparent outline-none cursor-pointer tabular-nums"
+            />
           </div>
         </div>
 
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-          <div className="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-blue-500">
-            <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest">รายการจองวันนี้</p>
-            <p className="text-2xl font-black text-gray-800">{summary.activeBookings}</p>
+        {/* แถบสรุปตัวเลขรายวัน */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div className="bg-white border border-[#E7E0D5] rounded-2xl p-5">
+            <p className="text-xs font-medium text-[#78716C]">รายการจองวันนี้</p>
+            <p className="mt-2 text-2xl font-semibold text-[#1C1917] tabular-nums">
+              {summary.activeBookings}
+            </p>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-orange-500">
-            <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest">กำลังเช่าอยู่</p>
-            <p className="text-2xl font-black text-gray-800">{summary.activeRentals}</p>
+          <div className="bg-white border border-[#E7E0D5] rounded-2xl p-5">
+            <p className="text-xs font-medium text-[#78716C]">กำลังเช่าอยู่</p>
+            <p className="mt-2 text-2xl font-semibold text-[#B45309] tabular-nums">
+              {summary.activeRentals}
+            </p>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-red-500">
-            <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest">เกินกำหนดคืน</p>
-            <p className="text-2xl font-black text-red-600">{summary.overdueRentals}</p>
+          <div className="bg-white border border-[#E7E0D5] rounded-2xl p-5">
+            <p className="text-xs font-medium text-[#78716C]">เกินกำหนดคืน</p>
+            <p className="mt-2 text-2xl font-semibold text-[#B91C1C] tabular-nums">
+              {summary.overdueRentals}
+            </p>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-green-500">
-            <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest">รายได้วันนี้</p>
-            <p className="text-2xl font-black text-green-600">{summary.revenue.toLocaleString()} ฿</p>
+          <div className="bg-white border border-[#E7E0D5] rounded-2xl p-5">
+            <p className="text-xs font-medium text-[#78716C]">รายได้วันนี้</p>
+            <p className="mt-2 text-2xl font-semibold text-[#1E5B45] tabular-nums">
+              {summary.revenue.toLocaleString()} ฿
+            </p>
           </div>
         </div>
 
-        <div className="flex gap-2 mb-6 bg-gray-200/50 p-1 rounded-xl w-fit">
-          <button onClick={() => setTab('payments')} className={`px-6 py-2 rounded-lg font-bold text-sm transition ${tab === 'payments' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500'}`}>
+        {/* แท็บสลับมุมมอง */}
+        <div className="inline-flex bg-[#F2ECE1] p-1 rounded-xl mb-6 border border-[#E7E0D5]">
+          <button
+            onClick={() => setTab('payments')}
+            className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+              tab === 'payments'
+                ? 'bg-white text-[#1C1917] shadow-xs font-semibold'
+                : 'text-[#57534E] hover:text-[#1C1917]'
+            }`}
+          >
             ตรวจสอบสลิป & คืนเงิน ({payments.length})
           </button>
-          <button onClick={() => setTab('rentals')} className={`px-6 py-2 rounded-lg font-bold text-sm transition ${tab === 'rentals' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500'}`}>
+          <button
+            onClick={() => setTab('rentals')}
+            className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+              tab === 'rentals'
+                ? 'bg-white text-[#1C1917] shadow-xs font-semibold'
+                : 'text-[#57534E] hover:text-[#1C1917]'
+            }`}
+          >
             จัดการการยืม-คืน ({activeRentals.length})
           </button>
         </div>
 
         {loading ? (
-          <div className="py-20 text-center text-gray-400 italic font-sans">กำลังดึงข้อมูล...</div>
+          <div className="py-16 text-center text-sm text-[#78716C]">กำลังดึงข้อมูล...</div>
         ) : (
           <>
-            {/* แท็บตรวจสลิปและคืนเงิน */}
             {tab === 'payments' && (
-              <div className="grid gap-4">
-                {payments.length === 0 && <div className="bg-white p-12 text-center rounded-2xl border-2 border-dashed border-gray-200 text-gray-400 font-sans">ไม่มีรายการในวันนี้</div>}
-                {payments.map((p: any) => {
-                  const isRefundRequest = p.status === 'refund_verification' || p.rentalId?.paymentStatus === 'refund_verification';
+              <div className="space-y-4">
+                {payments.length === 0 ? (
+                  <div className="bg-white border border-[#E7E0D5] rounded-2xl py-16 text-center text-sm text-[#78716C]">
+                    ไม่มีรายการชำระเงินหรือคืนเงินในวันนี้
+                  </div>
+                ) : (
+                  payments.map((p) => {
+                    const isRefundRequest =
+                      p.status === 'refund_verification' ||
+                      p.rentalId?.paymentStatus === 'refund_verification';
+                    const badge = getPaymentBadgeMeta(p.status, isRefundRequest);
+                    const slipSrc = p.slipUrl?.startsWith('http')
+                      ? p.slipUrl
+                      : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}${p.slipUrl}`;
 
-                  return (
-                    <div key={p._id} className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col md:flex-row gap-6 animate-in fade-in duration-500">
-                      <div className="w-full md:w-48 h-64 bg-gray-50 rounded-2xl overflow-hidden border shrink-0">
-                        {/* 🚀 แก้ไข: รองรับทั้งรูประบบเก่า (Local) และระบบใหม่ (Cloudinary) */}
-                        <img
-                          src={p.slipUrl?.startsWith('http') ? p.slipUrl : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}${p.slipUrl}`}
-                          className="w-full h-full object-contain"
-                          alt="Slip"
-                        />
-                      </div>
-                      <div className="flex-1 flex flex-col justify-between">
-                        <div>
-                          <div className="flex justify-between items-start">
-                            <h3 className="text-3xl font-black text-gray-800">{p.amount} ฿</h3>
-                            <span className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest ${isRefundRequest ? 'bg-blue-100 text-blue-600 animate-pulse' :
-                              p.status === 'paid' ? 'bg-green-100 text-green-600' :
-                                p.status === 'refunded' ? 'bg-indigo-100 text-indigo-600' :
-                                  p.status === 'refund_rejected' ? 'bg-orange-100 text-orange-600' :
-                                    p.status === 'rejected' ? 'bg-red-100 text-red-600' : 'bg-purple-100 text-purple-600'
-                              }`}>
-                              {isRefundRequest ? 'รอตรวจสอบการคืนเงิน' :
-                                p.status === 'paid' ? 'อนุมัติแล้ว' :
-                                  p.status === 'refunded' ? 'คืนเงินสำเร็จ' :
-                                    p.status === 'refund_rejected' ? 'ปฏิเสธคืนเงิน' :
-                                      p.status === 'rejected' ? 'สลิปไม่ถูกต้อง' : 'รอตรวจสอบ'}
-                            </span>
-                          </div>
-                          <p className="text-gray-600 mt-2 font-medium italic">
-                            👤 <button onClick={() => handleUserClick(p.rentalId?.userId?._id)} className="font-black text-blue-600 hover:underline">{p.rentalId?.userId?.username || 'ไม่ทราบชื่อ'}</button>
-                          </p>
-                          <p className="text-gray-600 text-sm font-medium italic underline">📚 ยืมเรื่อง: {p.rentalId?.bookId?.title || 'ไม่พบข้อมูลหนังสือ'}</p>
+                    return (
+                      <div
+                        key={p._id}
+                        className="bg-white border border-[#E7E0D5] rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row gap-6"
+                      >
+                        <div className="w-full md:w-44 h-60 bg-[#FAF7F2] rounded-xl overflow-hidden border border-[#E7E0D5] shrink-0">
+                          <img src={slipSrc} className="w-full h-full object-contain" alt="Slip" />
+                        </div>
 
-                          {isRefundRequest && (
-                            <div className="mt-3 p-3 bg-blue-50 border border-blue-100 rounded-xl">
-                              <p className="text-[11px] text-blue-600 font-black uppercase">ℹ️ รายการขอยกเลิก: โปรดตรวจสอบการโอนคืนเงินและยืนยันด้านล่าง</p>
+                        <div className="flex-1 flex flex-col justify-between gap-4">
+                          <div>
+                            <div className="flex items-start justify-between gap-3">
+                              <p className="text-2xl font-semibold text-[#1C1917] tabular-nums">
+                                {p.amount} ฿
+                              </p>
+                              <span
+                                className={`px-2.5 py-1 rounded-md text-xs font-semibold ${badge.className}`}
+                              >
+                                {badge.label}
+                              </span>
                             </div>
-                          )}
-                        </div>
 
-                        <div className="mt-6 flex gap-2">
-                          {isRefundRequest ? (
-                            <>
-                              <button onClick={() => handleVerifyPayment(p._id, true)} className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-black uppercase hover:bg-blue-700 transition shadow-lg shadow-blue-100">ยืนยันคืนเงินสำเร็จ</button>
-                              <button onClick={() => handleVerifyPayment(p._id, false)} className="px-6 py-3 bg-orange-50 text-orange-600 rounded-xl font-black uppercase border border-orange-100 hover:bg-orange-100 transition">ปฏิเสธคืนเงิน</button>
-                            </>
-                          ) : p.status === 'verification' && (
-                            <>
-                              <button onClick={() => handleVerifyPayment(p._id, true)} className="flex-1 py-3 bg-green-600 text-white rounded-xl font-black uppercase hover:bg-green-700 transition shadow-lg shadow-green-100 font-sans">อนุมัติสลิป</button>
-                              <button onClick={() => handleVerifyPayment(p._id, false)} className="px-6 py-3 bg-red-50 text-red-600 rounded-xl font-black uppercase border border-red-100 hover:bg-red-100 transition font-sans">สลิปไม่ถูกต้อง</button>
-                            </>
-                          )}
+                            <div className="mt-3 space-y-1 text-sm text-[#57534E]">
+                              <p>
+                                สมาชิก:{' '}
+                                <button
+                                  onClick={() => handleUserClick(p.rentalId?.userId?._id)}
+                                  className="font-semibold text-[#9F3A1E] hover:underline cursor-pointer"
+                                >
+                                  {p.rentalId?.userId?.username || 'ไม่ทราบชื่อ'}
+                                </button>
+                              </p>
+                              <p>
+                                หนังสือ:{' '}
+                                <span className="font-medium text-[#1C1917]">
+                                  {p.rentalId?.bookId?.title || 'ไม่พบข้อมูลหนังสือ'}
+                                </span>
+                              </p>
+                            </div>
+
+                            {isRefundRequest && (
+                              <div className="mt-3 p-3 bg-[#FDF1EC] border border-[#F4D5C8] rounded-xl text-xs text-[#9F3A1E] font-medium">
+                                รายการขอยกเลิก: โปรดตรวจสอบการโอนคืนเงินให้สมาชิกและกดยืนยันด้านล่าง
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap gap-2.5 pt-2">
+                            {isRefundRequest ? (
+                              <>
+                                <button
+                                  onClick={() => handleVerifyPayment(p._id, true)}
+                                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 bg-[#9F3A1E] text-white rounded-xl text-xs font-semibold hover:bg-[#822D15] transition-colors cursor-pointer"
+                                >
+                                  <IconCheck size={15} />
+                                  ยืนยันคืนเงินสำเร็จ
+                                </button>
+                                <button
+                                  onClick={() => handleVerifyPayment(p._id, false)}
+                                  className="px-4 py-2.5 bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA] rounded-xl text-xs font-semibold hover:bg-[#FEE2E2] transition-colors cursor-pointer"
+                                >
+                                  ปฏิเสธคืนเงิน
+                                </button>
+                              </>
+                            ) : (
+                              p.status === 'verification' && (
+                                <>
+                                  <button
+                                    onClick={() => handleVerifyPayment(p._id, true)}
+                                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 bg-[#1E5B45] text-white rounded-xl text-xs font-semibold hover:bg-[#164635] transition-colors cursor-pointer"
+                                  >
+                                    <IconCheck size={15} />
+                                    อนุมัติสลิป
+                                  </button>
+                                  <button
+                                    onClick={() => handleVerifyPayment(p._id, false)}
+                                    className="px-4 py-2.5 bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA] rounded-xl text-xs font-semibold hover:bg-[#FEE2E2] transition-colors cursor-pointer"
+                                  >
+                                    สลิปไม่ถูกต้อง
+                                  </button>
+                                </>
+                              )
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             )}
 
-            {/* แท็บจัดการการยืม-คืน */}
             {tab === 'rentals' && (
-              <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+              <div className="bg-white border border-[#E7E0D5] rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
-                    <thead className="bg-gray-50 border-b">
+                    <thead className="bg-[#FAF7F2] border-b border-[#E7E0D5]">
                       <tr>
-                        <th className="p-5 text-xs font-black text-gray-400 uppercase">ข้อมูลการเช่า</th>
-                        <th className="p-5 text-xs font-black text-gray-400 uppercase text-center">สถานะการคืน</th>
-                        <th className="p-5 text-xs font-black text-gray-400 uppercase">กำหนดคืน</th>
-                        <th className="p-5 text-xs font-black text-gray-400 uppercase text-right">จัดการ</th>
+                        <th className="px-5 py-3.5 text-xs font-semibold text-[#57534E]">
+                          ข้อมูลการเช่า
+                        </th>
+                        <th className="px-5 py-3.5 text-xs font-semibold text-[#57534E] text-center">
+                          สถานะ
+                        </th>
+                        <th className="px-5 py-3.5 text-xs font-semibold text-[#57534E]">
+                          กำหนดคืน
+                        </th>
+                        <th className="px-5 py-3.5 text-xs font-semibold text-[#57534E] text-right">
+                          จัดการ
+                        </th>
                       </tr>
                     </thead>
-                    <tbody>
-                      {activeRentals.length === 0 && <tr><td colSpan={4} className="p-10 text-center text-gray-400 italic font-sans">ไม่มีรายการในวันนี้</td></tr>}
-                      {activeRentals.map((r: any) => {
-                        const fine = calculateFine(r.dueDate);
+                    <tbody className="divide-y divide-[#F2ECE1]">
+                      {activeRentals.length === 0 && (
+                        <tr>
+                          <td colSpan={4} className="py-12 text-center text-sm text-[#78716C]">
+                            ไม่มีรายการยืม-คืนในวันนี้
+                          </td>
+                        </tr>
+                      )}
+                      {activeRentals.map((r) => {
+                        const fine = calculateLateFine(r.dueDate);
+                        const statusStyle =
+                          r.status === 'booked'
+                            ? 'bg-[#FDF1EC] text-[#9F3A1E]'
+                            : r.status === 'rented'
+                              ? 'bg-[#FEF7EC] text-[#B45309]'
+                              : r.status === 'cancelled'
+                                ? 'bg-[#FEF2F2] text-[#B91C1C]'
+                                : 'bg-[#EDF7F2] text-[#1E5B45]';
+
                         return (
-                          <tr key={r._id} className="border-b last:border-0 hover:bg-gray-50/50 transition">
-                            <td className="p-5 text-sm text-gray-800">
-                              <p className="font-black">{r.bookId?.title}</p>
-                              <p className="text-xs text-gray-500 italic">ผู้เช่า: <button onClick={() => handleUserClick(r.userId?._id)} className="text-blue-600 hover:underline font-bold">{r.userId?.username}</button></p>
+                          <tr key={r._id} className="hover:bg-[#FAF7F2]/60 transition-colors">
+                            <td className="px-5 py-4 text-sm">
+                              <p className="font-semibold text-[#1C1917]">{r.bookId?.title}</p>
+                              <p className="text-xs text-[#78716C] mt-0.5">
+                                ผู้เช่า:{' '}
+                                <button
+                                  onClick={() => handleUserClick(r.userId?._id)}
+                                  className="text-[#9F3A1E] font-medium hover:underline cursor-pointer"
+                                >
+                                  {r.userId?.username}
+                                </button>
+                              </p>
                             </td>
-                            <td className="p-5 text-center">
-                              <div className="flex flex-col gap-1 items-center">
-                                <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest ${r.status === 'booked' ? 'bg-blue-100 text-blue-600' :
-                                  r.status === 'rented' ? 'bg-orange-100 text-orange-600' :
-                                    r.status === 'cancelled' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'
-                                  }`}> {r.status} </span>
+                            <td className="px-5 py-4 text-center">
+                              <div className="inline-flex flex-col items-center gap-1">
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${statusStyle}`}
+                                >
+                                  {r.status}
+                                </span>
                                 {r.status === 'rented' && fine > 0 && (
-                                  <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-red-600 text-white animate-pulse">เลท {fine} ฿</span>
+                                  <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#B91C1C] text-white tabular-nums">
+                                    เลท {fine} ฿
+                                  </span>
                                 )}
                               </div>
                             </td>
-                            <td className={`p-5 text-sm font-black ${fine > 0 && r.status === 'rented' ? 'text-red-600' : 'text-gray-600'}`}>
-                              {new Date(r.dueDate).toLocaleDateString('th-TH')}
+                            <td
+                              className={`px-5 py-4 text-sm font-medium tabular-nums ${
+                                fine > 0 && r.status === 'rented'
+                                  ? 'text-[#B91C1C] font-semibold'
+                                  : 'text-[#57534E]'
+                              }`}
+                            >
+                              {formatThaiDate(r.dueDate)}
                             </td>
-                            <td className="p-5 text-right">
+                            <td className="px-5 py-4 text-right">
                               {r.status === 'booked' && r.paymentStatus === 'paid' && (
-                                <button onClick={() => handlePickup(r._id)} className="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-black uppercase hover:bg-blue-700 shadow-sm transition">ยืนยันรับของ</button>
+                                <button
+                                  onClick={() => handlePickup(r._id)}
+                                  className="px-3.5 py-2 bg-[#9F3A1E] text-white rounded-lg text-xs font-semibold hover:bg-[#822D15] transition-colors cursor-pointer"
+                                >
+                                  ยืนยันรับหนังสือ
+                                </button>
                               )}
                               {r.status === 'rented' && (
                                 <button
-                                  onClick={() => {
-                                    if (fine > 0) {
-                                      if (confirm(`รายการคืนล่าช้า ปรับ ${fine} ฿ \nได้รับเงินค่าปรับเรียบร้อยแล้วใช่ไหม?`)) handleReturn(r._id);
-                                    } else handleReturn(r._id);
-                                  }}
-                                  className={`px-4 py-2 rounded-xl text-xs font-black uppercase transition shadow-md ${fine > 0 ? 'bg-red-600 hover:bg-red-700 text-white animate-pulse' : 'bg-green-600 hover:bg-green-700 text-white'
-                                    }`}
+                                  onClick={() => handleReturn(r._id, fine)}
+                                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold text-white transition-colors cursor-pointer tabular-nums ${
+                                    fine > 0
+                                      ? 'bg-[#B91C1C] hover:bg-[#991B1B]'
+                                      : 'bg-[#1E5B45] hover:bg-[#164635]'
+                                  }`}
                                 >
-                                  {fine > 0 ? `คืน + ปรับ ${fine} ฿` : 'รับคืนปกติ'}
+                                  {fine > 0 ? `รับคืน + ปรับ ${fine} ฿` : 'รับคืนปกติ'}
                                 </button>
                               )}
                             </td>
@@ -251,18 +436,52 @@ export default function AdminDashboard() {
           </>
         )}
 
-        {/* Modal ข้อมูลติดต่อลูกค้า */}
+        {/* Modal แสดงข้อมูลติดต่อสมาชิก */}
         {selectedUser && (
-          <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
-            <div className="bg-white rounded-[2rem] p-8 max-w-sm w-full shadow-2xl animate-in zoom-in duration-200">
-              <div className="w-20 h-20 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4 font-sans">👤</div>
-              <h3 className="text-xl font-black mb-4 text-center uppercase tracking-tight">ข้อมูลสมาชิก</h3>
-              <div className="space-y-3 border-t pt-4">
-                <p className="text-sm"><strong>ชื่อผู้ใช้:</strong> {selectedUser.username}</p>
-                <p className="text-sm"><strong>อีเมล:</strong> {selectedUser.email}</p>
-                <p className="text-sm"><strong>เบอร์โทร:</strong> {selectedUser.phoneNumber || <span className="text-red-400 italic font-medium">ไม่ระบุ</span>}</p>
+          <div
+            className="fixed inset-0 bg-[#1C1917]/50 z-[60] flex items-center justify-center p-4 backdrop-blur-xs"
+            onClick={() => setSelectedUser(null)}
+          >
+            <div
+              className="bg-white border border-[#E7E0D5] rounded-2xl p-6 max-w-sm w-full shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#E7E0D5]">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-9 h-9 rounded-full bg-[#FDF1EC] text-[#9F3A1E] flex items-center justify-center">
+                    <IconUser size={18} />
+                  </span>
+                  <h3 className="text-base font-semibold text-[#1C1917]">ข้อมูลติดต่อสมาชิก</h3>
+                </div>
+                <button
+                  onClick={() => setSelectedUser(null)}
+                  className="p-1.5 text-[#78716C] hover:text-[#1C1917] rounded-lg cursor-pointer"
+                >
+                  <IconX size={18} />
+                </button>
               </div>
-              <button onClick={() => setSelectedUser(null)} className="w-full mt-6 py-4 bg-gray-900 text-white font-black uppercase rounded-2xl hover:bg-gray-800 transition tracking-widest">ปิดหน้าต่าง</button>
+
+              <div className="space-y-3 text-sm">
+                <div className="flex items-center gap-2.5 text-[#1C1917]">
+                  <IconUser size={15} className="text-[#78716C] shrink-0" />
+                  <span className="font-semibold">{selectedUser.username}</span>
+                </div>
+                <div className="flex items-center gap-2.5 text-[#57534E]">
+                  <IconMail size={15} className="text-[#78716C] shrink-0" />
+                  <span>{selectedUser.email}</span>
+                </div>
+                <div className="flex items-center gap-2.5 text-[#57534E]">
+                  <IconPhone size={15} className="text-[#78716C] shrink-0" />
+                  <span>{selectedUser.phoneNumber || 'ไม่ระบุเบอร์โทร'}</span>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setSelectedUser(null)}
+                className="w-full mt-6 py-2.5 bg-[#1C1917] text-[#FAF7F2] text-sm font-medium rounded-xl hover:bg-[#292524] transition-colors cursor-pointer"
+              >
+                ปิดหน้าต่าง
+              </button>
             </div>
           </div>
         )}

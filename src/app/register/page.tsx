@@ -1,20 +1,97 @@
 'use client';
 
 import { useState } from 'react';
-import { api } from '@/lib/api';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { api } from '@/lib/api';
+import {
+  extractApiErrorMessage,
+  normalizeAndValidatePhone,
+  validateUsername,
+} from '@/lib/utils';
 
+interface AddressFields {
+  details: string;
+  houseNo: string;
+  moo: string;
+  soi: string;
+  road: string;
+  subDistrict: string;
+  district: string;
+  province: string;
+  zipcode: string;
+}
+
+/**
+ * ตรวจสอบความถูกต้องของฟิลด์ที่อยู่ย่อยทั้งหมด และคืนค่าข้อความ error หากไม่ผ่าน
+ */
+function validateAddressFields(addr: AddressFields): string | null {
+  if (!/^\d{5}$/.test(addr.zipcode)) {
+    return 'รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลักเท่านั้น';
+  }
+  if (addr.moo && !/^\d+$/.test(addr.moo.trim())) {
+    return 'หมู่ที่ต้องเป็นตัวเลขเท่านั้น';
+  }
+
+  const textOnlyRegex = /^[a-zA-Zก-๛\s]+$/;
+  if (!textOnlyRegex.test(addr.subDistrict.trim())) {
+    return 'ตำบล/แขวง ต้องเป็นตัวอักษรเท่านั้น (ห้ามใส่ตัวเลข)';
+  }
+  if (!textOnlyRegex.test(addr.district.trim())) {
+    return 'อำเภอ/เขต ต้องเป็นตัวอักษรเท่านั้น (ห้ามใส่ตัวเลข)';
+  }
+  if (!textOnlyRegex.test(addr.province.trim())) {
+    return 'จังหวัด ต้องเป็นตัวอักษรเท่านั้น (ห้ามใส่ตัวเลข)';
+  }
+
+  if (!/^[a-zA-Z0-9ก-๛/]+$/.test(addr.houseNo.trim())) {
+    return 'เลขที่บ้าน อนุญาตเฉพาะตัวเลข ตัวอักษร และเครื่องหมาย / เท่านั้น';
+  }
+
+  const generalAddressRegex = /^[a-zA-Z0-9ก-๛\s/]*$/;
+  if (
+    !generalAddressRegex.test(addr.details) ||
+    !generalAddressRegex.test(addr.soi) ||
+    !generalAddressRegex.test(addr.road)
+  ) {
+    return 'ข้อมูลที่อยู่ (อาคาร/ซอย/ถนน) ห้ามมีอักษรพิเศษนอกเหนือจาก /';
+  }
+
+  return null;
+}
+
+/**
+ * ประกอบฟิลด์ที่อยู่ย่อยทั้งหมดให้เป็นข้อความที่อยู่ฉบับเต็มสำหรับบันทึกลงฐานข้อมูล
+ */
+function buildFullAddress(addr: AddressFields): string {
+  const parts: string[] = [];
+  if (addr.details) parts.push(addr.details);
+  if (addr.houseNo) parts.push(`เลขที่ ${addr.houseNo}`);
+  if (addr.moo) parts.push(`หมู่ ${addr.moo}`);
+  if (addr.soi) parts.push(`ซอย${addr.soi}`);
+  if (addr.road) parts.push(`ถนน${addr.road}`);
+  if (addr.subDistrict) parts.push(`ตำบล/แขวง ${addr.subDistrict}`);
+  if (addr.district) parts.push(`อำเภอ/เขต ${addr.district}`);
+  if (addr.province) parts.push(`จังหวัด ${addr.province}`);
+  if (addr.zipcode) parts.push(addr.zipcode);
+  return parts.join(' ').trim();
+}
+
+/**
+ * หน้าสมัครสมาชิกใหม่ พร้อมฟอร์มกรอกข้อมูลบัญชีและที่อยู่จัดส่ง
+ */
 export default function RegisterPage() {
   const router = useRouter();
+  const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
     username: '',
     email: '',
     password: '',
-    phoneNumber: ''
+    phoneNumber: '',
   });
 
-  const [addressForm, setAddressForm] = useState({
+  const [addressForm, setAddressForm] = useState<AddressFields>({
     details: '',
     houseNo: '',
     moo: '',
@@ -23,196 +100,282 @@ export default function RegisterPage() {
     subDistrict: '',
     district: '',
     province: '',
-    zipcode: ''
+    zipcode: '',
   });
 
+  /**
+   * อัปเดตค่าฟิลด์ข้อมูลบัญชีผู้ใช้
+   */
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
+  /**
+   * อัปเดตค่าฟิลด์ข้อมูลที่อยู่จัดส่ง
+   */
   const handleAddressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setAddressForm({ ...addressForm, [e.target.name]: e.target.value });
+    setAddressForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
+  /**
+   * ตรวจสอบข้อมูลทั้งหมดและส่งคำขอสมัครสมาชิกไปยัง Backend
+   */
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // 1. เช็คชื่อผู้ใช้ (ห้ามเป็นตัวเลขล้วน และห้ามอักษรพิเศษ)
-    const trimmedUsername = form.username.trim();
-    if (/^\d+$/.test(trimmedUsername)) {
-      alert('ชื่อผู้ใช้งานต้องมีตัวอักษรผสมอยู่ด้วย ไม่สามารถเป็นตัวเลขล้วนได้');
+    const usernameError = validateUsername(form.username);
+    if (usernameError) {
+      alert(usernameError);
       return;
     }
 
-    const usernameRegex = /^[a-zA-Z0-9ก-๛]+$/;
-    if (!usernameRegex.test(trimmedUsername)) {
-      alert('ชื่อผู้ใช้งานห้ามมีอักษรพิเศษหรือช่องว่าง');
+    const { cleanPhone, error: phoneError } = normalizeAndValidatePhone(form.phoneNumber);
+    if (phoneError) {
+      alert(phoneError);
       return;
     }
 
-    // 2. คลีนเบอร์โทร
-    const cleanPhone = form.phoneNumber.replace(/[- ]/g, '');
-    const phoneRegex = /^(06|08|09)\d{8}$/;
-    if (!phoneRegex.test(cleanPhone)) {
-      alert('เบอร์โทรศัพท์ต้องขึ้นด้วย 06, 08, 09 และมี 10 หลักเท่านั้น');
+    const addressError = validateAddressFields(addressForm);
+    if (addressError) {
+      alert(addressError);
       return;
     }
 
-    // 🚀 3. แยกตรวจที่อยู่ "ทีละกลุ่ม" ก่อนประกอบร่าง
-
-    // กลุ่ม A: ต้องเป็น "ตัวเลขล้วน" (รหัสไปรษณีย์, หมู่ที่)
-    if (!/^\d{5}$/.test(addressForm.zipcode)) {
-      alert('รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลักเท่านั้น');
-      return;
-    }
-    if (addressForm.moo && !/^\d+$/.test(addressForm.moo.trim())) {
-      alert('หมู่ที่ต้องเป็นตัวเลขเท่านั้น');
-      return;
-    }
-
-    // กลุ่ม B: ต้องเป็น "ตัวอักษรล้วน" (ตำบล, อำเภอ, จังหวัด) -> ตัด 0-9 และ / ออกจาก Regex
-    const textOnlyRegex = /^[a-zA-Zก-๛\s]+$/;
-    if (!textOnlyRegex.test(addressForm.subDistrict.trim())) {
-      alert('ตำบล/แขวง ต้องเป็นตัวอักษรเท่านั้น (ห้ามใส่ตัวเลข)');
-      return;
-    }
-    if (!textOnlyRegex.test(addressForm.district.trim())) {
-      alert('อำเภอ/เขต ต้องเป็นตัวอักษรเท่านั้น (ห้ามใส่ตัวเลข)');
-      return;
-    }
-    if (!textOnlyRegex.test(addressForm.province.trim())) {
-      alert('จังหวัด ต้องเป็นตัวอักษรเท่านั้น (ห้ามใส่ตัวเลข)');
-      return;
-    }
-
-    // กลุ่ม C: ตัวเลขผสมตัวอักษร และ / (บ้านเลขที่)
-    const houseNoRegex = /^[a-zA-Z0-9ก-๛/]+$/; // ไม่ให้มีช่องว่างในบ้านเลขที่
-    if (!houseNoRegex.test(addressForm.houseNo.trim())) {
-      alert('เลขที่บ้าน อนุญาตเฉพาะตัวเลข ตัวอักษร และเครื่องหมาย / เท่านั้น');
-      return;
-    }
-
-    // กลุ่ม D: อื่นๆ (ชื่ออาคาร, ซอย, ถนน) -> ยอมรับตัวอักษร เลข ช่องว่าง
-    const generalAddressRegex = /^[a-zA-Z0-9ก-๛\s/]*$/; // * คืออนุญาตให้เป็นค่าว่างได้
-    if (!generalAddressRegex.test(addressForm.details) ||
-      !generalAddressRegex.test(addressForm.soi) ||
-      !generalAddressRegex.test(addressForm.road)) {
-      alert('ข้อมูลที่อยู่ (อาคาร/ซอย/ถนน) ห้ามมีอักษรพิเศษนอกเหนือจาก /');
-      return;
-    }
-
-    // 🚀 4. ประกอบร่างที่อยู่ (เมื่อผ่านด่านตรวจย่อยทุกด่านแล้ว)
-    const addressParts = [];
-    if (addressForm.details) addressParts.push(addressForm.details);
-    if (addressForm.houseNo) addressParts.push(`เลขที่ ${addressForm.houseNo}`);
-    if (addressForm.moo) addressParts.push(`หมู่ ${addressForm.moo}`);
-    if (addressForm.soi) addressParts.push(`ซอย${addressForm.soi}`);
-    if (addressForm.road) addressParts.push(`ถนน${addressForm.road}`);
-    if (addressForm.subDistrict) addressParts.push(`ตำบล/แขวง ${addressForm.subDistrict}`);
-    if (addressForm.district) addressParts.push(`อำเภอ/เขต ${addressForm.district}`);
-    if (addressForm.province) addressParts.push(`จังหวัด ${addressForm.province}`);
-    if (addressForm.zipcode) addressParts.push(addressForm.zipcode);
-
-    const fullAddress = addressParts.join(' ').trim();
-
+    const fullAddress = buildFullAddress(addressForm);
     if (fullAddress.length < 10) {
       alert('กรุณากรอกข้อมูลที่อยู่ให้ครบถ้วน (อย่างน้อย 10 ตัวอักษร)');
       return;
     }
 
-    // 5. ส่งข้อมูลไป Backend
+    setSubmitting(true);
     try {
       await api.post('/users/register', {
         ...form,
-        username: trimmedUsername,
+        username: form.username.trim(),
         phoneNumber: cleanPhone,
         address: fullAddress,
-        zipcode: addressForm.zipcode
+        zipcode: addressForm.zipcode,
       });
       alert('สมัครสมาชิกสำเร็จ!');
       router.push('/login');
-    } catch (error: any) {
-      alert(error.response?.data?.message || 'เกิดข้อผิดพลาดในการสมัครสมาชิก');
+    } catch (error) {
+      alert(extractApiErrorMessage(error, 'เกิดข้อผิดพลาดในการสมัครสมาชิก'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
+  const inputClass =
+    'w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#D6CCC0] rounded-xl text-sm text-[#1C1917] placeholder:text-[#78716C] focus:bg-white focus:border-[#9F3A1E] focus:outline-none transition-colors';
+  const labelClass = 'block text-xs font-semibold text-[#1C1917] mb-1.5';
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4">
-      <div className="bg-white p-8 md:p-10 rounded-3xl shadow-lg w-full max-w-2xl border border-gray-100">
-        <h1 className="text-3xl font-black text-center mb-8 text-gray-800 tracking-tight">สมัครสมาชิก 📝</h1>
+    <div className="min-h-screen bg-[#FAF7F2] py-10 px-4 sm:px-6">
+      <div className="max-w-2xl mx-auto bg-white border border-[#E7E0D5] rounded-2xl p-6 sm:p-10 shadow-xs">
+        <div className="pb-6 mb-6 border-b border-[#E7E0D5]">
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1C1917]">
+            สมัครสมาชิกใหม่
+          </h1>
+          <p className="text-xs sm:text-sm text-[#78716C] mt-1">
+            กรอกข้อมูลบัญชีและที่อยู่สำหรับจัดส่งหนังสือให้ครบถ้วน
+          </p>
+        </div>
 
-        <form onSubmit={handleRegister} className="flex flex-col gap-6">
+        <form onSubmit={handleRegister} className="space-y-8">
           <div className="space-y-4">
-            <h2 className="text-sm font-black text-blue-600 uppercase border-b pb-2">ข้อมูลบัญชีผู้ใช้</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <h2 className="text-sm font-semibold text-[#9F3A1E] pb-2 border-b border-[#F2ECE1]">
+              ข้อมูลบัญชีผู้ใช้
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">ชื่อผู้ใช้งาน <span className="text-red-500">*</span></label>
-                <input type="text" name="username" required maxLength={20} value={form.username || ''} onChange={handleChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-300 outline-none bg-gray-50 focus:bg-white transition" />
+                <label className={labelClass}>
+                  ชื่อผู้ใช้งาน <span className="text-[#B91C1C]">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="username"
+                  required
+                  maxLength={20}
+                  value={form.username}
+                  onChange={handleChange}
+                  className={inputClass}
+                />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">เบอร์โทรศัพท์ <span className="text-red-500">*</span></label>
-                <input type="tel" name="phoneNumber" required placeholder="081-xxx-xxxx" value={form.phoneNumber} onChange={handleChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-300 outline-none bg-gray-50 focus:bg-white transition" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">อีเมล <span className="text-red-500">*</span></label>
-                <input type="email" name="email" required value={form.email} onChange={handleChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-300 outline-none bg-gray-50 focus:bg-white transition" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">รหัสผ่าน (8-20 ตัวอักษร) <span className="text-red-500">*</span></label>
-                <input type="password" name="password" required minLength={8} maxLength={20} value={form.password} onChange={handleChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-300 outline-none bg-gray-50 focus:bg-white transition" />
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-4 pt-4">
-            <h2 className="text-sm font-black text-blue-600 uppercase border-b pb-2">ที่อยู่สำหรับการจัดส่ง</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-gray-500 mb-1">ชื่ออาคาร / คอนโด / หมู่บ้าน / ห้อง</label>
-                <input type="text" name="details" value={addressForm.details} onChange={handleAddressChange} placeholder="เช่น คอนโดเอบีซี ชั้น 5 ห้อง 501" className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-300 outline-none bg-gray-50 focus:bg-white transition" />
+                <label className={labelClass}>
+                  เบอร์โทรศัพท์ <span className="text-[#B91C1C]">*</span>
+                </label>
+                <input
+                  type="tel"
+                  name="phoneNumber"
+                  required
+                  placeholder="081-xxx-xxxx"
+                  value={form.phoneNumber}
+                  onChange={handleChange}
+                  className={inputClass}
+                />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">เลขที่ / บ้านเลขที่ <span className="text-red-500">*</span></label>
-                <input type="text" name="houseNo" required value={addressForm.houseNo} onChange={handleAddressChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-300 outline-none bg-gray-50 focus:bg-white transition" />
+                <label className={labelClass}>
+                  อีเมล <span className="text-[#B91C1C]">*</span>
+                </label>
+                <input
+                  type="email"
+                  name="email"
+                  required
+                  value={form.email}
+                  onChange={handleChange}
+                  className={inputClass}
+                />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">หมู่ที่</label>
-                <input type="text" name="moo" value={addressForm.moo} onChange={handleAddressChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-300 outline-none bg-gray-50 focus:bg-white transition" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">ซอย</label>
-                <input type="text" name="soi" value={addressForm.soi} onChange={handleAddressChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-300 outline-none bg-gray-50 focus:bg-white transition" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">ถนน</label>
-                <input type="text" name="road" value={addressForm.road} onChange={handleAddressChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-300 outline-none bg-gray-50 focus:bg-white transition" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">ตำบล / แขวง <span className="text-red-500">*</span></label>
-                <input type="text" name="subDistrict" required value={addressForm.subDistrict} onChange={handleAddressChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-300 outline-none bg-gray-50 focus:bg-white transition" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">อำเภอ / เขต <span className="text-red-500">*</span></label>
-                <input type="text" name="district" required value={addressForm.district} onChange={handleAddressChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-300 outline-none bg-gray-50 focus:bg-white transition" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">จังหวัด <span className="text-red-500">*</span></label>
-                <input type="text" name="province" required value={addressForm.province} onChange={handleAddressChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-300 outline-none bg-gray-50 focus:bg-white transition" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">รหัสไปรษณีย์ <span className="text-red-500">*</span></label>
-                <input type="text" name="zipcode" required value={addressForm.zipcode} onChange={handleAddressChange} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-300 outline-none bg-gray-50 focus:bg-white transition" />
+                <label className={labelClass}>
+                  รหัสผ่าน (8-20 ตัวอักษร) <span className="text-[#B91C1C]">*</span>
+                </label>
+                <input
+                  type="password"
+                  name="password"
+                  required
+                  minLength={8}
+                  maxLength={20}
+                  value={form.password}
+                  onChange={handleChange}
+                  className={inputClass}
+                />
               </div>
             </div>
           </div>
 
-          <button type="submit" className="w-full bg-blue-600 text-white py-4 rounded-2xl font-black hover:bg-blue-700 transition mt-4 shadow-xl shadow-blue-100 uppercase tracking-widest text-lg">
-            ลงทะเบียนสมัครสมาชิก
+          <div className="space-y-4">
+            <h2 className="text-sm font-semibold text-[#9F3A1E] pb-2 border-b border-[#F2ECE1]">
+              ที่อยู่สำหรับการจัดส่ง
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <label className={labelClass}>ชื่ออาคาร / คอนโด / หมู่บ้าน / ห้อง</label>
+                <input
+                  type="text"
+                  name="details"
+                  value={addressForm.details}
+                  onChange={handleAddressChange}
+                  placeholder="เช่น คอนโดเอบีซี ชั้น 5 ห้อง 501"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  เลขที่ / บ้านเลขที่ <span className="text-[#B91C1C]">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="houseNo"
+                  required
+                  value={addressForm.houseNo}
+                  onChange={handleAddressChange}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>หมู่ที่</label>
+                <input
+                  type="text"
+                  name="moo"
+                  value={addressForm.moo}
+                  onChange={handleAddressChange}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>ซอย</label>
+                <input
+                  type="text"
+                  name="soi"
+                  value={addressForm.soi}
+                  onChange={handleAddressChange}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>ถนน</label>
+                <input
+                  type="text"
+                  name="road"
+                  value={addressForm.road}
+                  onChange={handleAddressChange}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  ตำบล / แขวง <span className="text-[#B91C1C]">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="subDistrict"
+                  required
+                  value={addressForm.subDistrict}
+                  onChange={handleAddressChange}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  อำเภอ / เขต <span className="text-[#B91C1C]">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="district"
+                  required
+                  value={addressForm.district}
+                  onChange={handleAddressChange}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  จังหวัด <span className="text-[#B91C1C]">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="province"
+                  required
+                  value={addressForm.province}
+                  onChange={handleAddressChange}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  รหัสไปรษณีย์ <span className="text-[#B91C1C]">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="zipcode"
+                  required
+                  maxLength={5}
+                  value={addressForm.zipcode}
+                  onChange={handleAddressChange}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full py-3.5 bg-[#9F3A1E] text-[#FAF7F2] text-sm font-semibold rounded-xl hover:bg-[#822D15] transition-colors cursor-pointer disabled:opacity-60"
+          >
+            {submitting ? 'กำลังลงทะเบียน...' : 'ลงทะเบียนสมัครสมาชิก'}
           </button>
         </form>
+
+        <p className="mt-6 text-center text-xs text-[#78716C]">
+          มีบัญชีอยู่แล้ว?{' '}
+          <Link href="/login" className="font-semibold text-[#9F3A1E] hover:underline">
+            เข้าสู่ระบบ
+          </Link>
+        </p>
       </div>
     </div>
   );
