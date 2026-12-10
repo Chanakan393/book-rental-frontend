@@ -4,10 +4,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { extractApiErrorMessage } from '@/lib/utils';
-import { IconBookOpen } from '@/components/Icons';
+import { HeroReadingLampArtwork } from '@/components/LampIllustrations';
 
 /**
- * หน้าเข้าสู่ระบบ รองรับการล็อกอินด้วยชื่อผู้ใช้งาน (Username) หรืออีเมล
+ * หน้าเข้าสู่ระบบแบบ Editorial Split Layout (Page 10 — Login)
  */
 export default function LoginPage() {
   const [account, setAccount] = useState('');
@@ -37,60 +37,71 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-[82vh] flex items-center justify-center bg-[#FAF7F2] py-12 px-4 sm:px-6">
-      <div className="w-full max-w-md bg-white border border-[#E7E0D5] rounded-2xl p-7 sm:p-9 shadow-xs">
-        <div className="text-center mb-7">
-          <div className="w-11 h-11 rounded-xl bg-[#FDF1EC] text-[#9F3A1E] flex items-center justify-center mx-auto mb-3">
-            <IconBookOpen size={20} />
-          </div>
-          <h1 className="font-serif text-2xl font-semibold text-[#1C1917]">เข้าสู่ระบบ</h1>
-          <p className="text-xs text-[#78716C] mt-1">
-            เข้าสู่บัญชีสมาชิก BookRental เพื่อเช่าหนังสือและติดตามรายการ
+    <div className="min-h-[82vh] bg-[#FFFFFF] flex items-center justify-center py-10 px-4 sm:px-6">
+      <div className="w-full max-w-4xl border border-[#EAEAEA] rounded-lg overflow-hidden grid grid-cols-1 md:grid-cols-2 bg-[#FFFFFF]">
+        {/* ฝั่งซ้าย: ภาพโคมไฟและกองหนังสือ */}
+        <div className="hidden md:flex flex-col items-center justify-center p-10 bg-[#FAFAFA] border-r border-[#EAEAEA] text-center">
+          <HeroReadingLampArtwork className="w-full max-w-[280px] h-auto" />
+          <p className="mt-5 font-serif text-lg font-semibold text-[#171717]">
+            ยินดีต้อนรับกลับสู่ The Reading Corner
+          </p>
+          <p className="mt-1 text-xs text-[#777777] max-w-xs">
+            เข้าสู่ระบบเพื่อเช่าหนังสือเล่มโปรด ติดตามกำหนดคืน และจัดการรายการโปรดของคุณ
           </p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-[#1C1917] mb-1.5">
-              ชื่อผู้ใช้งาน หรือ อีเมล
-            </label>
-            <input
-              type="text"
-              required
-              value={account}
-              onChange={(e) => setAccount(e.target.value)}
-              placeholder="กรอกชื่อผู้ใช้งานหรืออีเมล"
-              className="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#D6CCC0] rounded-xl text-sm text-[#1C1917] placeholder:text-[#78716C] focus:bg-white focus:border-[#9F3A1E] focus:outline-none transition-colors"
-            />
+        {/* ฝั่งขวา: ฟอร์มเข้าสู่ระบบ */}
+        <div className="p-7 sm:p-10 flex flex-col justify-center">
+          <div className="mb-7">
+            <h1 className="font-serif text-2xl font-semibold text-[#171717]">เข้าสู่ระบบ</h1>
+            <p className="text-xs text-[#777777] mt-1">
+              เข้าสู่บัญชีสมาชิก BookRental ด้วยชื่อผู้ใช้งานหรืออีเมล
+            </p>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[#1C1917] mb-1.5">รหัสผ่าน</label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#D6CCC0] rounded-xl text-sm text-[#1C1917] placeholder:text-[#78716C] focus:bg-white focus:border-[#9F3A1E] focus:outline-none transition-colors"
-            />
-          </div>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#171717] mb-1.5">
+                ชื่อผู้ใช้งาน หรือ อีเมล
+              </label>
+              <input
+                type="text"
+                required
+                value={account}
+                onChange={(e) => setAccount(e.target.value)}
+                placeholder="กรอกชื่อผู้ใช้งานหรืออีเมล"
+                className="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#EAEAEA] rounded-md text-sm text-[#171717] placeholder:text-[#777777] focus:border-[#171717] focus:outline-none transition-colors"
+              />
+            </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-3 bg-[#9F3A1E] text-[#FAF7F2] text-sm font-semibold rounded-xl hover:bg-[#822D15] transition-colors cursor-pointer disabled:opacity-60 mt-2"
-          >
-            {submitting ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}
-          </button>
-        </form>
+            <div>
+              <label className="block text-xs font-semibold text-[#171717] mb-1.5">รหัสผ่าน</label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#EAEAEA] rounded-md text-sm text-[#171717] placeholder:text-[#777777] focus:border-[#171717] focus:outline-none transition-colors"
+              />
+            </div>
 
-        <p className="mt-6 text-center text-xs text-[#78716C]">
-          ยังไม่มีบัญชีสมาชิก?{' '}
-          <Link href="/register" className="font-semibold text-[#9F3A1E] hover:underline">
-            สมัครสมาชิกใหม่
-          </Link>
-        </p>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-3 bg-[#202020] text-[#FFFFFF] text-sm font-medium rounded-md hover:bg-[#000000] transition-colors cursor-pointer disabled:opacity-60 mt-2"
+            >
+              {submitting ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}
+            </button>
+          </form>
+
+          <p className="mt-6 text-center text-xs text-[#777777]">
+            ยังไม่มีบัญชีสมาชิก?{' '}
+            <Link href="/register" className="font-semibold text-[#171717] hover:underline">
+              สมัครสมาชิกใหม่
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

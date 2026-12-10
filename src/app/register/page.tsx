@@ -166,30 +166,30 @@ export default function RegisterPage() {
   };
 
   const inputClass =
-    'w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#D6CCC0] rounded-xl text-sm text-[#1C1917] placeholder:text-[#78716C] focus:bg-white focus:border-[#9F3A1E] focus:outline-none transition-colors';
-  const labelClass = 'block text-xs font-semibold text-[#1C1917] mb-1.5';
+    'w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#EAEAEA] rounded-md text-sm text-[#171717] placeholder:text-[#777777] focus:bg-white focus:border-[#202020] focus:outline-none transition-colors';
+  const labelClass = 'block text-xs font-semibold text-[#171717] mb-1.5';
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] py-10 px-4 sm:px-6">
-      <div className="max-w-2xl mx-auto bg-white border border-[#E7E0D5] rounded-2xl p-6 sm:p-10 shadow-xs">
-        <div className="pb-6 mb-6 border-b border-[#E7E0D5]">
-          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1C1917]">
+    <div className="min-h-screen bg-[#FFFFFF] py-10 px-4 sm:px-6">
+      <div className="max-w-2xl mx-auto bg-white border border-[#EAEAEA] rounded-lg p-6 sm:p-10 shadow-xs">
+        <div className="pb-6 mb-6 border-b border-[#EAEAEA]">
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#171717]">
             สมัครสมาชิกใหม่
           </h1>
-          <p className="text-xs sm:text-sm text-[#78716C] mt-1">
+          <p className="text-xs sm:text-sm text-[#777777] mt-1">
             กรอกข้อมูลบัญชีและที่อยู่สำหรับจัดส่งหนังสือให้ครบถ้วน
           </p>
         </div>
 
         <form onSubmit={handleRegister} className="space-y-8">
           <div className="space-y-4">
-            <h2 className="text-sm font-semibold text-[#9F3A1E] pb-2 border-b border-[#F2ECE1]">
+            <h2 className="text-sm font-semibold text-[#202020] pb-2 border-b border-[#F5F5F5]">
               ข้อมูลบัญชีผู้ใช้
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className={labelClass}>
-                  ชื่อผู้ใช้งาน <span className="text-[#B91C1C]">*</span>
+                  ชื่อผู้ใช้งาน <span className="text-[#D9425D]">*</span>
                 </label>
                 <input
                   type="text"
@@ -203,7 +203,7 @@ export default function RegisterPage() {
               </div>
               <div>
                 <label className={labelClass}>
-                  เบอร์โทรศัพท์ <span className="text-[#B91C1C]">*</span>
+                  เบอร์โทรศัพท์ <span className="text-[#D9425D]">*</span>
                 </label>
                 <input
                   type="tel"
@@ -217,7 +217,7 @@ export default function RegisterPage() {
               </div>
               <div>
                 <label className={labelClass}>
-                  อีเมล <span className="text-[#B91C1C]">*</span>
+                  อีเมล <span className="text-[#D9425D]">*</span>
                 </label>
                 <input
                   type="email"
@@ -230,7 +230,7 @@ export default function RegisterPage() {
               </div>
               <div>
                 <label className={labelClass}>
-                  รหัสผ่าน (8-20 ตัวอักษร) <span className="text-[#B91C1C]">*</span>
+                  รหัสผ่าน (8-20 ตัวอักษร) <span className="text-[#D9425D]">*</span>
                 </label>
                 <input
                   type="password"
@@ -247,7 +247,7 @@ export default function RegisterPage() {
           </div>
 
           <div className="space-y-4">
-            <h2 className="text-sm font-semibold text-[#9F3A1E] pb-2 border-b border-[#F2ECE1]">
+            <h2 className="text-sm font-semibold text-[#202020] pb-2 border-b border-[#F5F5F5]">
               ที่อยู่สำหรับการจัดส่ง
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -264,7 +264,7 @@ export default function RegisterPage() {
               </div>
               <div>
                 <label className={labelClass}>
-                  เลขที่ / บ้านเลขที่ <span className="text-[#B91C1C]">*</span>
+                  เลขที่ / บ้านเลขที่ <span className="text-[#D9425D]">*</span>
                 </label>
                 <input
                   type="text"
@@ -307,7 +307,7 @@ export default function RegisterPage() {
               </div>
               <div>
                 <label className={labelClass}>
-                  ตำบล / แขวง <span className="text-[#B91C1C]">*</span>
+                  ตำบล / แขวง <span className="text-[#D9425D]">*</span>
                 </label>
                 <input
                   type="text"
@@ -320,7 +320,7 @@ export default function RegisterPage() {
               </div>
               <div>
                 <label className={labelClass}>
-                  อำเภอ / เขต <span className="text-[#B91C1C]">*</span>
+                  อำเภอ / เขต <span className="text-[#D9425D]">*</span>
                 </label>
                 <input
                   type="text"
@@ -333,7 +333,7 @@ export default function RegisterPage() {
               </div>
               <div>
                 <label className={labelClass}>
-                  จังหวัด <span className="text-[#B91C1C]">*</span>
+                  จังหวัด <span className="text-[#D9425D]">*</span>
                 </label>
                 <input
                   type="text"
@@ -346,7 +346,7 @@ export default function RegisterPage() {
               </div>
               <div>
                 <label className={labelClass}>
-                  รหัสไปรษณีย์ <span className="text-[#B91C1C]">*</span>
+                  รหัสไปรษณีย์ <span className="text-[#D9425D]">*</span>
                 </label>
                 <input
                   type="text"
@@ -364,15 +364,15 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3.5 bg-[#9F3A1E] text-[#FAF7F2] text-sm font-semibold rounded-xl hover:bg-[#822D15] transition-colors cursor-pointer disabled:opacity-60"
+            className="w-full py-3.5 bg-[#202020] text-[#FFFFFF] text-sm font-semibold rounded-md hover:bg-[#000000] transition-colors cursor-pointer disabled:opacity-60"
           >
             {submitting ? 'กำลังลงทะเบียน...' : 'ลงทะเบียนสมัครสมาชิก'}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-[#78716C]">
+        <p className="mt-6 text-center text-xs text-[#777777]">
           มีบัญชีอยู่แล้ว?{' '}
-          <Link href="/login" className="font-semibold text-[#9F3A1E] hover:underline">
+          <Link href="/login" className="font-semibold text-[#202020] hover:underline">
             เข้าสู่ระบบ
           </Link>
         </p>

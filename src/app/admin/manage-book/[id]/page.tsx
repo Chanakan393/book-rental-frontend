@@ -196,16 +196,16 @@ export default function ManageBookPage() {
   };
 
   const inputClass =
-    'w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#D6CCC0] rounded-xl text-sm text-[#1C1917] placeholder:text-[#78716C] focus:bg-white focus:border-[#9F3A1E] focus:outline-none transition-colors';
-  const labelClass = 'block text-xs font-semibold text-[#1C1917] mb-1.5';
+    'w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#EAEAEA] rounded-md text-sm text-[#171717] placeholder:text-[#777777] focus:bg-white focus:border-[#202020] focus:outline-none transition-colors';
+  const labelClass = 'block text-xs font-semibold text-[#171717] mb-1.5';
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] py-8 sm:py-10 px-4 sm:px-6">
+    <div className="min-h-screen bg-[#FFFFFF] py-8 sm:py-10 px-4 sm:px-6">
       <div className="max-w-4xl mx-auto">
         <button
           type="button"
           onClick={() => router.back()}
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#57534E] hover:text-[#1C1917] mb-5 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-medium text-[#777777] hover:text-[#171717] mb-5 transition-colors cursor-pointer"
         >
           <IconArrowLeft size={16} />
           ย้อนกลับ
@@ -213,13 +213,13 @@ export default function ManageBookPage() {
 
         <form
           onSubmit={handleSubmit}
-          className="bg-white border border-[#E7E0D5] rounded-2xl p-6 sm:p-8 shadow-xs"
+          className="bg-white border border-[#EAEAEA] rounded-lg p-6 sm:p-8 shadow-xs"
         >
-          <div className="pb-5 mb-6 border-b border-[#E7E0D5]">
-            <h1 className="font-serif text-2xl font-semibold text-[#1C1917]">
+          <div className="pb-5 mb-6 border-b border-[#EAEAEA]">
+            <h1 className="font-serif text-2xl font-semibold text-[#171717]">
               {isEdit ? 'แก้ไขรายละเอียดหนังสือ' : 'เพิ่มหนังสือใหม่เข้าคลัง'}
             </h1>
-            <p className="text-xs text-[#78716C] mt-1">
+            <p className="text-xs text-[#777777] mt-1">
               ระบุข้อมูลหนังสือ หมวดหมู่ จำนวนสต็อก และอัตราค่าเช่าให้ครบถ้วน
             </p>
           </div>
@@ -251,7 +251,7 @@ export default function ManageBookPage() {
                 <div className="flex items-center justify-between mb-1.5">
                   <label
                     className={`text-xs font-semibold ${
-                      isCategoryEmpty ? 'text-[#B91C1C]' : 'text-[#1C1917]'
+                      isCategoryEmpty ? 'text-[#D9425D]' : 'text-[#171717]'
                     }`}
                   >
                     หมวดหมู่ ({form.category.length} ที่เลือก)
@@ -262,22 +262,22 @@ export default function ManageBookPage() {
                 <div className="relative mb-2">
                   <IconSearch
                     size={14}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#78716C]"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777777]"
                   />
                   <input
                     type="text"
                     placeholder="ค้นหาหมวดหมู่..."
                     value={catFilter}
                     onChange={(e) => setCatFilter(e.target.value)}
-                    className="w-full pl-8 pr-3 py-2 text-xs bg-[#FAF7F2] border border-[#E7E0D5] rounded-lg focus:bg-white focus:border-[#9F3A1E] focus:outline-none"
+                    className="w-full pl-8 pr-3 py-2 text-xs bg-[#FFFFFF] border border-[#EAEAEA] rounded-lg focus:bg-white focus:border-[#202020] focus:outline-none"
                   />
                 </div>
 
                 <div
-                  className={`grid grid-cols-2 gap-2.5 p-3.5 rounded-xl border h-60 overflow-y-auto ${
+                  className={`grid grid-cols-2 gap-2.5 p-3.5 rounded-md border h-60 overflow-y-auto ${
                     isCategoryEmpty
                       ? 'border-[#FECACA] bg-[#FEF2F2]/40'
-                      : 'border-[#E7E0D5] bg-[#FAF7F2]'
+                      : 'border-[#EAEAEA] bg-[#FFFFFF]'
                   }`}
                 >
                   {visibleCategories.map((cat) => (
@@ -286,9 +286,9 @@ export default function ManageBookPage() {
                         type="checkbox"
                         checked={form.category.includes(cat)}
                         onChange={(e) => handleToggleCategory(cat, e.target.checked)}
-                        className="w-4 h-4 rounded accent-[#9F3A1E] cursor-pointer"
+                        className="w-4 h-4 rounded accent-[#E66C14] cursor-pointer"
                       />
-                      <span className="text-xs text-[#57534E] group-hover:text-[#1C1917] select-none">
+                      <span className="text-xs text-[#777777] group-hover:text-[#171717] select-none">
                         {cat}
                       </span>
                     </label>
@@ -298,12 +298,12 @@ export default function ManageBookPage() {
             </div>
 
             <div className="space-y-5">
-              <div className="bg-[#FAF7F2] border border-[#E7E0D5] rounded-xl p-5">
-                <h2 className="text-xs font-semibold text-[#1C1917] mb-4">สต็อกและอัตราค่าเช่า</h2>
+              <div className="bg-[#FFFFFF] border border-[#EAEAEA] rounded-md p-5">
+                <h2 className="text-xs font-semibold text-[#171717] mb-4">สต็อกและอัตราค่าเช่า</h2>
 
                 <div className="grid grid-cols-2 gap-3 mb-5">
                   <div>
-                    <label className="block text-xs text-[#57534E] mb-1">สต็อกทั้งหมด</label>
+                    <label className="block text-xs text-[#777777] mb-1">สต็อกทั้งหมด</label>
                     <input
                       type="number"
                       min="1"
@@ -312,13 +312,13 @@ export default function ManageBookPage() {
                       onChange={(e) =>
                         setForm({ ...form, stock: { ...form.stock, total: e.target.value } })
                       }
-                      className="w-full px-3 py-2 bg-white border border-[#D6CCC0] rounded-lg text-sm font-semibold tabular-nums focus:border-[#9F3A1E] focus:outline-none"
+                      className="w-full px-3 py-2 bg-white border border-[#EAEAEA] rounded-lg text-sm font-semibold tabular-nums focus:border-[#202020] focus:outline-none"
                     />
                   </div>
                   <div>
                     <label
                       className={`block text-xs mb-1 ${
-                        isStockInvalid ? 'text-[#B91C1C] font-semibold' : 'text-[#57534E]'
+                        isStockInvalid ? 'text-[#D9425D] font-semibold' : 'text-[#777777]'
                       }`}
                     >
                       พร้อมใช้งาน
@@ -333,19 +333,19 @@ export default function ManageBookPage() {
                       }
                       className={`w-full px-3 py-2 rounded-lg text-sm font-semibold tabular-nums focus:outline-none border ${
                         isStockInvalid
-                          ? 'border-[#B91C1C] bg-[#FEF2F2] text-[#B91C1C]'
-                          : 'border-[#D6CCC0] bg-white text-[#1C1917] focus:border-[#9F3A1E]'
+                          ? 'border-[#D9425D] bg-[#FEF2F2] text-[#D9425D]'
+                          : 'border-[#EAEAEA] bg-white text-[#171717] focus:border-[#202020]'
                       }`}
                     />
                   </div>
                 </div>
 
-                <div className="space-y-3 pt-4 border-t border-[#E7E0D5]">
+                <div className="space-y-3 pt-4 border-t border-[#EAEAEA]">
                   {RENTAL_DAYS_OPTIONS.map((day) => {
                     const key = `day${day}` as keyof BookFormState['pricing'];
                     return (
                       <div key={day} className="flex justify-between items-center text-sm">
-                        <span className="text-[#57534E]">ราคาเช่า {day} วัน</span>
+                        <span className="text-[#777777]">ราคาเช่า {day} วัน</span>
                         <div className="relative">
                           <input
                             type="number"
@@ -359,10 +359,10 @@ export default function ManageBookPage() {
                                 pricing: { ...form.pricing, [key]: e.target.value },
                               })
                             }
-                            className="w-28 px-3 py-1.5 pr-7 bg-white border border-[#D6CCC0] rounded-lg text-right font-semibold text-[#9F3A1E] tabular-nums focus:border-[#9F3A1E] focus:outline-none"
+                            className="w-28 px-3 py-1.5 pr-7 bg-white border border-[#EAEAEA] rounded-lg text-right font-semibold text-[#202020] tabular-nums focus:border-[#202020] focus:outline-none"
                             placeholder="0.00"
                           />
-                          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[#78716C]">
+                          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[#777777]">
                             ฿
                           </span>
                         </div>
@@ -372,10 +372,10 @@ export default function ManageBookPage() {
                 </div>
               </div>
 
-              <div className="bg-[#FAF7F2] border border-[#E7E0D5] rounded-xl p-5">
+              <div className="bg-[#FFFFFF] border border-[#EAEAEA] rounded-md p-5">
                 <div className="flex justify-between items-center mb-3">
-                  <label className="text-xs font-semibold text-[#1C1917]">รูปหน้าปกหนังสือ</label>
-                  <div className="inline-flex bg-white border border-[#E7E0D5] rounded-lg p-0.5">
+                  <label className="text-xs font-semibold text-[#171717]">รูปหน้าปกหนังสือ</label>
+                  <div className="inline-flex bg-white border border-[#EAEAEA] rounded-lg p-0.5">
                     {(['url', 'file'] as const).map((type) => (
                       <button
                         key={type}
@@ -383,8 +383,8 @@ export default function ManageBookPage() {
                         onClick={() => setImageType(type)}
                         className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer uppercase ${
                           imageType === type
-                            ? 'bg-[#9F3A1E] text-white'
-                            : 'text-[#78716C] hover:text-[#1C1917]'
+                            ? 'bg-[#E66C14] text-white'
+                            : 'text-[#777777] hover:text-[#171717]'
                         }`}
                       >
                         {type}
@@ -399,7 +399,7 @@ export default function ManageBookPage() {
                     placeholder="https://example.com/cover.jpg"
                     value={form.coverImage}
                     onChange={(e) => setForm({ ...form, coverImage: e.target.value })}
-                    className="w-full px-3 py-2 bg-white border border-[#D6CCC0] rounded-lg text-xs focus:border-[#9F3A1E] focus:outline-none"
+                    className="w-full px-3 py-2 bg-white border border-[#EAEAEA] rounded-lg text-xs focus:border-[#202020] focus:outline-none"
                   />
                 ) : (
                   <div className="space-y-1.5">
@@ -407,23 +407,23 @@ export default function ManageBookPage() {
                       type="file"
                       accept="image/*"
                       onChange={handleFileChange}
-                      className="text-xs text-[#57534E] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-[#9F3A1E] file:text-white hover:file:bg-[#822D15] cursor-pointer"
+                      className="text-xs text-[#777777] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-[#E66C14] file:text-white hover:file:bg-[#000000] cursor-pointer"
                     />
-                    <p className="text-[11px] text-[#78716C]">รองรับ JPG, PNG ขนาดไม่เกิน 2 MB</p>
+                    <p className="text-[11px] text-[#777777]">รองรับ JPG, PNG ขนาดไม่เกิน 2 MB</p>
                   </div>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-[#E7E0D5]">
+          <div className="mt-8 pt-6 border-t border-[#EAEAEA]">
             <div className="flex justify-between items-center mb-1.5">
-              <label className="text-xs font-semibold text-[#1C1917]">คำอธิบายเรื่องย่อ</label>
+              <label className="text-xs font-semibold text-[#171717]">คำอธิบายเรื่องย่อ</label>
               <span
                 className={`text-xs tabular-nums ${
                   form.description.length > 2800
-                    ? 'text-[#B91C1C] font-semibold'
-                    : 'text-[#78716C]'
+                    ? 'text-[#D9425D] font-semibold'
+                    : 'text-[#777777]'
                 }`}
               >
                 {form.description.length} / 3000
@@ -443,14 +443,14 @@ export default function ManageBookPage() {
             <button
               type="button"
               onClick={() => router.back()}
-              className="flex-1 py-3 bg-[#F2ECE1] text-[#1C1917] text-sm font-medium rounded-xl hover:bg-[#EAE2D3] transition-colors cursor-pointer"
+              className="flex-1 py-3 bg-[#F5F5F5] text-[#171717] text-sm font-medium rounded-md hover:bg-[#EAEAEA] transition-colors cursor-pointer"
             >
               ยกเลิก
             </button>
             <button
               type="submit"
               disabled={loading || isStockInvalid || isCategoryEmpty}
-              className="flex-[2] py-3 bg-[#9F3A1E] text-[#FAF7F2] text-sm font-semibold rounded-xl hover:bg-[#822D15] transition-colors cursor-pointer disabled:bg-[#D6CCC0] disabled:text-[#78716C] disabled:cursor-not-allowed"
+              className="flex-[2] py-3 bg-[#E66C14] text-[#FFFFFF] text-sm font-semibold rounded-md hover:bg-[#D15D0C] transition-colors cursor-pointer disabled:bg-[#EAEAEA] disabled:text-[#777777] disabled:cursor-not-allowed"
             >
               {isCategoryEmpty
                 ? 'กรุณาเลือกหมวดหมู่'

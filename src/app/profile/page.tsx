@@ -9,6 +9,7 @@ import {
   normalizeAndValidatePhone,
   validateUsername,
 } from '@/lib/utils';
+import AccountSidebar from '@/components/AccountSidebar';
 
 /**
  * หน้าแก้ไขข้อมูลส่วนตัวของสมาชิก (ชื่อผู้ใช้ อีเมล รหัสผ่าน เบอร์โทร และที่อยู่จัดส่ง)
@@ -105,15 +106,19 @@ export default function EditProfilePage() {
   };
 
   const inputClass =
-    'w-full px-3.5 py-2.5 bg-[#FAF7F2] border border-[#D6CCC0] rounded-xl text-sm text-[#1C1917] placeholder:text-[#78716C] focus:bg-white focus:border-[#9F3A1E] focus:outline-none transition-colors';
-  const labelClass = 'block text-xs font-semibold text-[#1C1917] mb-1.5';
+    'w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#EAEAEA] rounded-md text-sm text-[#171717] placeholder:text-[#777777] focus:bg-white focus:border-[#202020] focus:outline-none transition-colors';
+  const labelClass = 'block text-xs font-semibold text-[#171717] mb-1.5';
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] py-8 sm:py-12 px-4 sm:px-6">
-      <div className="max-w-lg mx-auto bg-white border border-[#E7E0D5] rounded-2xl p-6 sm:p-9 shadow-xs">
-        <div className="pb-5 mb-6 border-b border-[#E7E0D5]">
-          <h1 className="font-serif text-2xl font-semibold text-[#1C1917]">แก้ไขข้อมูลส่วนตัว</h1>
-          <p className="text-xs text-[#78716C] mt-1">
+    <div className="min-h-screen bg-[#FFFFFF] py-8 sm:py-12 px-4 sm:px-6">
+      <div className="max-w-6xl mx-auto flex flex-col lg:flex-row gap-8">
+        <AccountSidebar />
+
+        <main className="flex-1 min-w-0">
+          <div className="max-w-xl bg-white border border-[#EAEAEA] rounded-lg p-6 sm:p-9 shadow-xs">
+        <div className="pb-5 mb-6 border-b border-[#EAEAEA]">
+          <h1 className="font-serif text-2xl font-semibold text-[#171717]">แก้ไขข้อมูลส่วนตัว</h1>
+          <p className="text-xs text-[#777777] mt-1">
             อัปเดตข้อมูลติดต่อและที่อยู่สำหรับจัดส่งหนังสือของคุณ
           </p>
         </div>
@@ -144,7 +149,7 @@ export default function EditProfilePage() {
           <div>
             <label className={labelClass}>
               ตั้งรหัสผ่านใหม่{' '}
-              <span className="font-normal text-[#78716C]">(เว้นว่างไว้หากไม่ต้องการเปลี่ยน)</span>
+              <span className="font-normal text-[#777777]">(เว้นว่างไว้หากไม่ต้องการเปลี่ยน)</span>
             </label>
             <input
               type="password"
@@ -196,19 +201,21 @@ export default function EditProfilePage() {
             <button
               type="button"
               onClick={() => router.back()}
-              className="flex-1 py-3 bg-[#F2ECE1] text-[#1C1917] text-sm font-medium rounded-xl hover:bg-[#EAE2D3] transition-colors cursor-pointer"
+              className="flex-1 py-3 bg-[#F5F5F5] text-[#171717] text-sm font-medium rounded-md hover:bg-[#EAEAEA] transition-colors cursor-pointer"
             >
               ยกเลิก
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-[2] py-3 bg-[#9F3A1E] text-[#FAF7F2] text-sm font-semibold rounded-xl hover:bg-[#822D15] transition-colors cursor-pointer disabled:opacity-60"
+              className="flex-[2] py-3 bg-[#E66C14] text-[#FFFFFF] text-sm font-semibold rounded-md hover:bg-[#D15D0C] transition-colors cursor-pointer disabled:opacity-60"
             >
               {loading ? 'กำลังบันทึก...' : 'บันทึกการเปลี่ยนแปลง'}
             </button>
           </div>
         </form>
+          </div>
+        </main>
       </div>
     </div>
   );

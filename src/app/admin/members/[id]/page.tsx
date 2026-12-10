@@ -46,54 +46,54 @@ export default function MemberDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center text-sm text-[#78716C]">
+      <div className="min-h-[60vh] flex items-center justify-center text-sm text-[#777777]">
         กำลังดึงข้อมูลสมาชิก...
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] py-8 sm:py-10 px-4 sm:px-6">
+    <div className="min-h-screen bg-[#FFFFFF] py-8 sm:py-10 px-4 sm:px-6">
       <div className="max-w-4xl mx-auto">
         <button
           onClick={() => router.back()}
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#57534E] hover:text-[#1C1917] mb-6 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-medium text-[#777777] hover:text-[#171717] mb-6 transition-colors cursor-pointer"
         >
           <IconArrowLeft size={16} />
           ย้อนกลับไปหน้าจัดการสมาชิก
         </button>
 
         {/* การ์ดข้อมูลติดต่อและที่อยู่ของสมาชิก */}
-        <div className="bg-white border border-[#E7E0D5] rounded-2xl p-6 sm:p-8 mb-8 flex flex-col md:flex-row justify-between gap-6">
+        <div className="bg-white border border-[#EAEAEA] rounded-lg p-6 sm:p-8 mb-8 flex flex-col md:flex-row justify-between gap-6">
           <div className="flex items-start gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-[#9F3A1E] text-[#FAF7F2] flex items-center justify-center text-2xl font-serif font-semibold shrink-0">
+            <div className="w-16 h-16 rounded-lg bg-[#E66C14] text-[#FFFFFF] flex items-center justify-center text-2xl font-serif font-semibold shrink-0">
               {user?.username?.[0]?.toUpperCase() || 'U'}
             </div>
             <div>
-              <h1 className="font-serif text-2xl font-semibold text-[#1C1917]">
+              <h1 className="font-serif text-2xl font-semibold text-[#171717]">
                 {user?.username}
               </h1>
-              <div className="mt-2 space-y-1 text-sm text-[#57534E]">
+              <div className="mt-2 space-y-1 text-sm text-[#777777]">
                 <p className="inline-flex items-center gap-2">
-                  <IconMail size={14} className="text-[#78716C]" />
+                  <IconMail size={14} className="text-[#777777]" />
                   {user?.email}
                 </p>
                 <p className="flex items-center gap-2 tabular-nums">
-                  <IconPhone size={14} className="text-[#78716C]" />
+                  <IconPhone size={14} className="text-[#777777]" />
                   {user?.phoneNumber || 'ไม่มีข้อมูลเบอร์โทร'}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="bg-[#FAF7F2] border border-[#E7E0D5] rounded-xl p-4 flex-1 md:max-w-sm">
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#57534E] mb-1.5">
-              <IconMapPin size={14} className="text-[#9F3A1E]" />
+          <div className="bg-[#FFFFFF] border border-[#EAEAEA] rounded-md p-4 flex-1 md:max-w-sm">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#777777] mb-1.5">
+              <IconMapPin size={14} className="text-[#202020]" />
               ที่อยู่สำหรับจัดส่ง/ติดต่อ
             </p>
-            <p className="text-sm text-[#1C1917] leading-relaxed">
+            <p className="text-sm text-[#171717] leading-relaxed">
               {user?.address || (
-                <span className="text-[#78716C]">ลูกค้ายังไม่ได้กรอกข้อมูลที่อยู่</span>
+                <span className="text-[#777777]">ลูกค้ายังไม่ได้กรอกข้อมูลที่อยู่</span>
               )}
             </p>
           </div>
@@ -101,9 +101,9 @@ export default function MemberDetailPage() {
 
         {/* รายการประวัติการเช่าของสมาชิก */}
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-[#1C1917]">
+          <h2 className="text-lg font-semibold text-[#171717]">
             ประวัติการเช่าหนังสือ{' '}
-            <span className="ml-1.5 px-2 py-0.5 rounded-md bg-[#F2ECE1] text-xs font-semibold text-[#57534E] tabular-nums">
+            <span className="ml-1.5 px-2 py-0.5 rounded-md bg-[#F5F5F5] text-xs font-semibold text-[#777777] tabular-nums">
               {history.length}
             </span>
           </h2>
@@ -114,10 +114,10 @@ export default function MemberDetailPage() {
             history.map((h) => (
               <div
                 key={h._id}
-                className="bg-white border border-[#E7E0D5] rounded-2xl p-4 sm:p-5 flex justify-between items-center gap-4"
+                className="bg-white border border-[#EAEAEA] rounded-lg p-4 sm:p-5 flex justify-between items-center gap-4"
               >
                 <div className="flex gap-4 items-center min-w-0">
-                  <div className="w-14 h-20 bg-[#F2ECE1] rounded-lg overflow-hidden border border-[#E7E0D5] shrink-0">
+                  <div className="w-14 h-20 bg-[#F5F5F5] rounded-lg overflow-hidden border border-[#EAEAEA] shrink-0">
                     {h.bookId?.coverImage ? (
                       <img
                         src={h.bookId.coverImage}
@@ -125,23 +125,23 @@ export default function MemberDetailPage() {
                         alt={h.bookId?.title || 'book cover'}
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[#78716C]">
+                      <div className="w-full h-full flex items-center justify-center text-[#777777]">
                         <IconBookOpen size={18} />
                       </div>
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="font-semibold text-[#1C1917] text-base truncate">
+                    <p className="font-semibold text-[#171717] text-base truncate">
                       {h.bookId?.title}
                     </p>
-                    <p className="text-xs text-[#78716C] mt-1 tabular-nums">
+                    <p className="text-xs text-[#777777] mt-1 tabular-nums">
                       {formatThaiDate(h.borrowDate)} — {formatThaiDate(h.dueDate)}
                     </p>
                     <div className="mt-2">
                       <span
                         className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${
                           h.status === 'returned'
-                            ? 'bg-[#EDF7F2] text-[#1E5B45]'
+                            ? 'bg-[#EDF7F2] text-[#20A66A]'
                             : 'bg-[#FEF7EC] text-[#B45309]'
                         }`}
                       >
@@ -152,12 +152,12 @@ export default function MemberDetailPage() {
                 </div>
 
                 <div className="text-right shrink-0">
-                  <p className="text-[11px] text-[#78716C]">ยอดเช่า</p>
-                  <p className="text-lg font-semibold text-[#9F3A1E] tabular-nums">
+                  <p className="text-[11px] text-[#777777]">ยอดเช่า</p>
+                  <p className="text-lg font-semibold text-[#202020] tabular-nums">
                     {h.cost?.toLocaleString()} ฿
                   </p>
                   {(h.fine ?? 0) > 0 && (
-                    <p className="text-xs text-[#B91C1C] font-medium tabular-nums">
+                    <p className="text-xs text-[#D9425D] font-medium tabular-nums">
                       ค่าปรับ: {h.fine} ฿
                     </p>
                   )}
@@ -165,7 +165,7 @@ export default function MemberDetailPage() {
               </div>
             ))
           ) : (
-            <div className="bg-white border border-[#E7E0D5] rounded-2xl py-16 text-center text-sm text-[#78716C]">
+            <div className="bg-white border border-[#EAEAEA] rounded-lg py-16 text-center text-sm text-[#777777]">
               ไม่พบประวัติการยืมหนังสือของสมาชิกท่านนี้
             </div>
           )}

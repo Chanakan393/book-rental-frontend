@@ -121,3 +121,93 @@ export function normalizeAndValidatePhone(phone: string): { cleanPhone: string; 
   }
   return { cleanPhone, error: null };
 }
+
+const FAVORITES_STORAGE_KEY = 'book_rental_favorites';
+
+/**
+ * อ่านรายการรหัสหนังสือที่ผู้ใช้บันทึกเป็นรายการโปรดจาก localStorage
+ */
+export function getFavoriteBookIds(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * เพิ่มหรือลบรหัสหนังสือออกจากรายการโปรดใน localStorage และคืนค่ารายการล่าสุด
+ */
+export function toggleFavoriteBookId(bookId: string): string[] {
+  const current = getFavoriteBookIds();
+  const next = current.includes(bookId)
+    ? current.filter((id) => id !== bookId)
+    : [...current, bookId];
+  localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next));
+  return next;
+}
+
+/**
+ * รายการหนังสือในตะกร้าเช่า (จัดเก็บใน localStorage)
+ */
+export interface CartItem {
+  bookId: string;
+  title: string;
+  author: string;
+  coverImage: string;
+  days: 3 | 5 | 7;
+  pricing: { day3: number; day5: number; day7: number };
+}
+
+const CART_STORAGE_KEY = 'book_rental_cart';
+
+/**
+ * อ่านรายการหนังสือในตะกร้าเช่าจาก localStorage
+ */
+export function getCartItems(): CartItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as CartItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * เพิ่มหรืออัปเดตหนังสือลงในตะกร้าเช่า และแจ้งเตือนให้ Navbar อัปเดตตัวเลข
+ */
+export function addToCart(item: CartItem): CartItem[] {
+  const current = getCartItems();
+  const exists = current.find((c) => c.bookId === item.bookId);
+  const next = exists
+    ? current.map((c) => (c.bookId === item.bookId ? { ...c, days: item.days } : c))
+    : [...current, item];
+  localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(next));
+  window.dispatchEvent(new Event('cart-updated'));
+  return next;
+}
+
+/**
+ * เปลี่ยนระยะเวลาเช่า (3/5/7 วัน) ของหนังสือในตะกร้า
+ */
+export function updateCartItemDays(bookId: string, days: 3 | 5 | 7): CartItem[] {
+  const next = getCartItems().map((c) => (c.bookId === bookId ? { ...c, days } : c));
+  localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(next));
+  window.dispatchEvent(new Event('cart-updated'));
+  return next;
+}
+
+/**
+ * ลบหนังสือออกจากตะกร้าเช่า
+ */
+export function removeFromCart(bookId: string): CartItem[] {
+  const next = getCartItems().filter((c) => c.bookId !== bookId);
+  localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(next));
+  window.dispatchEvent(new Event('cart-updated'));
+  return next;
+}
+
+

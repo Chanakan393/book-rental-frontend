@@ -5,11 +5,16 @@ import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { RENTAL_DAYS_OPTIONS } from '@/lib/constants';
 import type { Book } from '@/lib/types';
-import { getRentalPriceByDays } from '@/lib/utils';
+import {
+  addToCart,
+  getFavoriteBookIds,
+  getRentalPriceByDays,
+  toggleFavoriteBookId,
+} from '@/lib/utils';
 import { IconArrowLeft, IconBookOpen, IconCheck } from '@/components/Icons';
 
 /**
- * หน้ารายละเอียดหนังสือ แสดงข้อมูลปก เรื่องย่อ สต็อก และตัวเลือกระยะเวลาเช่า (3/5/7 วัน)
+ * หน้ารายละเอียดหนังสือ พื้นหลังสีขาว #FFFFFF เน้นปกหนังสือ รายละเอียด และตัวเลือกวันเช่า
  */
 export default function BookDetailPage() {
   const params = useParams();
@@ -17,6 +22,7 @@ export default function BookDetailPage() {
   const [book, setBook] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedDays, setSelectedDays] = useState<number>(3);
+  const [isFavorite, setIsFavorite] = useState(false);
 
   // โหลดรายละเอียดหนังสือตาม ID จาก URL
   useEffect(() => {
@@ -24,6 +30,7 @@ export default function BookDetailPage() {
       try {
         const res = await api.get<Book>(`/books/${params.id}`);
         setBook(res.data);
+        setIsFavorite(getFavoriteBookIds().includes(res.data._id));
       } catch {
         alert('ไม่พบข้อมูลหนังสือเล่มนี้');
         router.push('/');
@@ -48,16 +55,25 @@ export default function BookDetailPage() {
     router.push(`/checkout?bookId=${book?._id}&days=${days}`);
   };
 
+  /**
+   * เพิ่มหรือลบหนังสือเล่มนี้ออกจากรายการโปรด
+   */
+  const handleToggleFavorite = () => {
+    if (!book) return;
+    const next = toggleFavoriteBookId(book._id);
+    setIsFavorite(next.includes(book._id));
+  };
+
   if (loading) {
     return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
-        <div className="h-9 w-36 bg-[#F2ECE1] rounded-lg animate-pulse mb-6" />
-        <div className="bg-white border border-[#E7E0D5] rounded-2xl p-6 sm:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 animate-pulse">
-          <div className="md:col-span-4 aspect-[3/4] bg-[#F2ECE1] rounded-xl" />
+        <div className="h-6 w-32 bg-[#F5F5F5] rounded animate-pulse mb-6" />
+        <div className="border border-[#EAEAEA] rounded-lg p-6 sm:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 animate-pulse">
+          <div className="md:col-span-4 aspect-[3/4] bg-[#F5F5F5] rounded-md" />
           <div className="md:col-span-8 space-y-4">
-            <div className="h-9 bg-[#F2ECE1] rounded w-3/4" />
-            <div className="h-5 bg-[#F2ECE1] rounded w-1/3" />
-            <div className="h-32 bg-[#F2ECE1] rounded-xl mt-6" />
+            <div className="h-8 bg-[#F5F5F5] rounded w-3/4" />
+            <div className="h-4 bg-[#F5F5F5] rounded w-1/3" />
+            <div className="h-32 bg-[#F5F5F5] rounded mt-6" />
           </div>
         </div>
       </div>
@@ -76,20 +92,20 @@ export default function BookDetailPage() {
   const selectedPrice = getRentalPriceByDays(book, selectedDays);
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] py-8 sm:py-12 px-4 sm:px-6">
+    <div className="min-h-screen bg-[#FFFFFF] py-8 sm:py-12 px-4 sm:px-6">
       <div className="max-w-5xl mx-auto">
         <button
-          onClick={() => router.push('/')}
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#57534E] hover:text-[#1C1917] mb-6 transition-colors cursor-pointer"
+          onClick={() => router.back()}
+          className="inline-flex items-center gap-2 text-sm font-medium text-[#777777] hover:text-[#171717] mb-6 transition-colors cursor-pointer"
         >
           <IconArrowLeft size={16} />
-          กลับไปหน้าแคตตาล็อก
+          ย้อนกลับ
         </button>
 
-        <div className="bg-white border border-[#E7E0D5] rounded-2xl p-6 sm:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12">
-          {/* รูปหน้าปกหนังสือ */}
+        <div className="border border-[#EAEAEA] rounded-lg p-6 sm:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 bg-[#FFFFFF]">
+          {/* ปกหนังสือ */}
           <div className="md:col-span-4">
-            <div className="relative aspect-[3/4] bg-[#F2ECE1] rounded-xl overflow-hidden book-cover-shadow border border-[#E7E0D5]">
+            <div className="aspect-[3/4] bg-[#F7F7F7] rounded-md overflow-hidden border border-[#EAEAEA]">
               {book.coverImage ? (
                 <img
                   src={book.coverImage}
@@ -97,22 +113,22 @@ export default function BookDetailPage() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center text-[#78716C] gap-2">
-                  <IconBookOpen size={32} />
+                <div className="w-full h-full flex flex-col items-center justify-center text-[#777777] gap-2">
+                  <IconBookOpen size={30} />
                   <span className="text-xs">ไม่มีรูปหน้าปก</span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* รายละเอียดและตัวเลือกการเช่า */}
+          {/* รายละเอียดหนังสือและราคาเช่า */}
           <div className="md:col-span-8 flex flex-col">
             {categories.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-3">
                 {categories.map((cat) => (
                   <span
                     key={cat}
-                    className="px-2.5 py-1 rounded-md bg-[#F2ECE1] text-[#57534E] text-xs font-medium"
+                    className="px-2.5 py-1 rounded border border-[#EAEAEA] text-[#777777] text-xs"
                   >
                     {cat}
                   </span>
@@ -120,48 +136,47 @@ export default function BookDetailPage() {
               </div>
             )}
 
-            <h1 className="font-serif text-2xl sm:text-4xl font-semibold text-[#1C1917] leading-tight tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-4xl font-semibold text-[#171717] leading-tight tracking-tight">
               {book.title}
             </h1>
-            <p className="mt-2 text-sm sm:text-base text-[#57534E]">
-              ผู้แต่ง: <span className="font-semibold text-[#1C1917]">{book.author}</span>
+            <p className="mt-2 text-sm text-[#777777]">
+              ผู้แต่ง: <span className="font-semibold text-[#171717]">{book.author}</span>
             </p>
 
-            {/* สถานะคลังสินค้า */}
-            <div className="mt-6 flex flex-wrap items-center gap-3 pb-6 border-b border-[#E7E0D5]">
+            {/* สถานะคลัง */}
+            <div className="mt-5 flex flex-wrap items-center gap-3 pb-5 border-b border-[#EAEAEA]">
               <span
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                  isAvailable
-                    ? 'bg-[#EDF7F2] text-[#1E5B45]'
-                    : 'bg-[#FEF2F2] text-[#B91C1C]'
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                  isAvailable ? 'text-[#20A66A]' : 'text-[#D9425D]'
                 }`}
               >
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    isAvailable ? 'bg-[#1E5B45]' : 'bg-[#B91C1C]'
+                    isAvailable ? 'bg-[#20A66A]' : 'bg-[#D9425D]'
                   }`}
                 />
                 {isAvailable ? 'พร้อมให้เช่า' : 'หมดชั่วคราว'}
               </span>
 
-              <span className="text-xs text-[#57534E] bg-[#FAF7F2] border border-[#E7E0D5] px-3 py-1.5 rounded-lg tabular-nums">
-                คงเหลือในคลัง{' '}
-                <strong className="text-[#1C1917]">{book.stock.available}</strong> /{' '}
+              <span className="text-xs text-[#777777] tabular-nums">
+                คงเหลือ <strong className="text-[#171717]">{book.stock.available}</strong> /{' '}
                 {book.stock.total} เล่ม
               </span>
             </div>
 
             {/* เรื่องย่อ */}
-            <div className="mt-6 mb-8">
-              <h2 className="text-sm font-semibold text-[#1C1917] mb-2.5">เรื่องย่อ / รายละเอียด</h2>
-              <p className="text-sm sm:text-[15px] text-[#57534E] leading-relaxed whitespace-pre-wrap max-w-[68ch]">
+            <div className="mt-5 mb-8">
+              <h2 className="text-xs font-semibold text-[#171717] uppercase tracking-wider mb-2">
+                เรื่องย่อ / รายละเอียด
+              </h2>
+              <p className="text-sm text-[#777777] leading-relaxed whitespace-pre-wrap max-w-[68ch]">
                 {book.description || 'ไม่มีคำอธิบายสำหรับหนังสือเล่มนี้'}
               </p>
             </div>
 
             {/* ตัวเลือกระยะเวลาเช่า */}
-            <div className="mt-auto pt-6 border-t border-[#E7E0D5]">
-              <h2 className="text-sm font-semibold text-[#1C1917] mb-3">
+            <div className="mt-auto pt-5 border-t border-[#EAEAEA]">
+              <h2 className="text-xs font-semibold text-[#171717] uppercase tracking-wider mb-3">
                 เลือกระยะเวลาที่ต้องการเช่า
               </h2>
 
@@ -175,37 +190,69 @@ export default function BookDetailPage() {
                       type="button"
                       disabled={!isAvailable}
                       onClick={() => setSelectedDays(day)}
-                      className={`relative p-4 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                      className={`relative p-3.5 rounded-md border text-left transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                         active
-                          ? 'border-[#9F3A1E] bg-[#FDF1EC] ring-1 ring-[#9F3A1E]'
-                          : 'border-[#E7E0D5] bg-white hover:border-[#D6CCC0] hover:bg-[#FAF7F2]'
+                          ? 'border-[#171717] bg-[#F7F7F7]'
+                          : 'border-[#EAEAEA] bg-[#FFFFFF] hover:border-[#171717]/50'
                       }`}
                     >
                       {active && (
-                        <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-[#9F3A1E] text-white flex items-center justify-center">
-                          <IconCheck size={12} />
+                        <span className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full bg-[#E66C14] text-[#FFFFFF] flex items-center justify-center">
+                          <IconCheck size={10} />
                         </span>
                       )}
-                      <p className="text-xs font-medium text-[#57534E]">เช่า {day} วัน</p>
-                      <p className="mt-1 text-xl font-semibold text-[#1C1917] tabular-nums">
-                        {price}
-                        <span className="text-xs font-normal text-[#57534E] ml-0.5">฿</span>
+                      <p className="text-xs text-[#777777]">เช่า {day} วัน</p>
+                      <p className="mt-1 text-lg font-semibold text-[#171717] tabular-nums">
+                        {price} <span className="text-xs font-normal text-[#777777]">฿</span>
                       </p>
                     </button>
                   );
                 })}
               </div>
 
-              <button
-                type="button"
-                disabled={!isAvailable}
-                onClick={() => handleRent(selectedDays)}
-                className="w-full py-3.5 px-6 bg-[#9F3A1E] text-[#FAF7F2] text-sm font-semibold rounded-xl hover:bg-[#822D15] transition-colors cursor-pointer disabled:bg-[#D6CCC0] disabled:text-[#78716C] disabled:cursor-not-allowed shadow-sm"
-              >
-                {isAvailable
-                  ? `ดำเนินการเช่า ${selectedDays} วัน (${selectedPrice} ฿)`
-                  : 'หนังสือหมดชั่วคราว'}
-              </button>
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  disabled={!isAvailable}
+                  onClick={() => handleRent(selectedDays)}
+                  className="flex-1 py-3 px-5 bg-[#E66C14] text-[#FFFFFF] text-sm font-medium rounded-md hover:bg-[#D15D0C] transition-colors cursor-pointer disabled:bg-[#EAEAEA] disabled:text-[#777777] disabled:cursor-not-allowed"
+                >
+                  {isAvailable
+                    ? `เช่าเลย ${selectedDays} วัน (${selectedPrice} ฿)`
+                    : 'หนังสือหมดชั่วคราว'}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!isAvailable}
+                  onClick={() => {
+                    addToCart({
+                      bookId: book._id,
+                      title: book.title,
+                      author: book.author,
+                      coverImage: book.coverImage,
+                      days: selectedDays as 3 | 5 | 7,
+                      pricing: book.pricing,
+                    });
+                    alert(`เพิ่ม "${book.title}" ลงในตะกร้าเช่าเรียบร้อยแล้ว`);
+                  }}
+                  className="px-4 py-3 border border-[#171717] text-[#171717] text-sm font-medium rounded-md hover:bg-[#F5F5F5] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  เพิ่มลงตะกร้า
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleToggleFavorite}
+                  className={`px-4 py-3 border rounded-md text-sm font-medium transition-colors cursor-pointer ${
+                    isFavorite
+                      ? 'border-[#D9425D] text-[#D9425D]'
+                      : 'border-[#EAEAEA] text-[#171717] hover:border-[#171717]'
+                  }`}
+                >
+                  {isFavorite ? 'บันทึกแล้ว' : 'รายการโปรด'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

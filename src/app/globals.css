@@ -1,75 +1,69 @@
 @import "tailwindcss";
 
 :root {
-  --bg-paper: #FAF7F2;
-  --bg-surface: #FFFFFF;
-  --bg-linen: #F2ECE1;
-  --bg-linen-hover: #EAE2D3;
-  --ink-primary: #1C1917;
-  --ink-secondary: #57534E;
-  --ink-muted: #78716C;
-  --border-subtle: #E7E0D5;
-  --border-strong: #D6CCC0;
-  --accent: #9F3A1E;
-  --accent-hover: #822D15;
-  --accent-soft: #FDF1EC;
-  --sage: #1E5B45;
-  --sage-soft: #EDF7F2;
-  --amber: #B45309;
-  --amber-soft: #FEF7EC;
-  --crimson: #B91C1C;
-  --crimson-soft: #FEF2F2;
+  --bg-page: #FFFFFF;
+  --text-primary: #171717;
+  --text-secondary: #777777;
+  --border-color: #EAEAEA;
+  --cta-primary: #202020;
+  --cta-hover: #000000;
+
+  /* 6 Lamp Category Accent Colors */
+  --lamp-orange: #E77B3E;
+  --lamp-purple: #7651C8;
+  --lamp-yellow: #E5CA3E;
+  --lamp-red: #D9425D;
+  --lamp-blue: #496BCB;
+  --lamp-green: #20A66A;
 }
 
 @theme inline {
-  --color-background: var(--bg-paper);
-  --color-foreground: var(--ink-primary);
+  --color-background: var(--bg-page);
+  --color-foreground: var(--text-primary);
   --font-sans: var(--font-noto-thai), system-ui, -apple-system, sans-serif;
   --font-serif: var(--font-fraunces), Georgia, serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
 html {
-  background-color: var(--bg-paper);
-  color: var(--ink-primary);
+  background-color: #FFFFFF;
+  color: #171717;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
 }
 
 body {
-  background-color: var(--bg-paper);
-  color: var(--ink-primary);
+  background-color: #FFFFFF;
+  color: #171717;
   font-family: var(--font-noto-thai), system-ui, -apple-system, sans-serif;
-  caret-color: var(--accent);
+  caret-color: #171717;
 }
 
 ::selection {
-  background-color: #F4D5C8;
-  color: #1C1917;
+  background-color: #E77B3E;
+  color: #FFFFFF;
 }
 
-/* Subtle custom scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #FFFFFF;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D6CCC0;
+  background: #D4D4D4;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #A8A29E;
+  background: #A3A3A3;
 }
 
-/* Consistent keyboard focus ring */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid #202020;
   outline-offset: 2px;
 }
 
@@ -77,9 +71,58 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Book cover subtle spine depth */
-.book-cover-shadow {
-  box-shadow:
-    0 1px 2px rgba(28, 25, 23, 0.06),
-    0 8px 20px -6px rgba(28, 25, 23, 0.14);
+/* ==================== Micro-Animations (The Reading Corner) ==================== */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
+
+@keyframes heartPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.32); }
+  70% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
+@keyframes lampPulse {
+  0%, 100% { opacity: 0.92; }
+  50% { opacity: 1; }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-heart-pop {
+  animation: heartPop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-lamp-pulse {
+  animation: lampPulse 3.2s ease-in-out infinite;
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-heart-pop,
+  .animate-lamp-pulse,
+  .animate-float-slow {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
